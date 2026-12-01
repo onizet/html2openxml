@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
@@ -53,6 +53,7 @@ abstract class HtmlDomExpression
             { TagNames.Ins, el => new PhrasingElementExpression((IHtmlElement) el, new Underline() { Val = UnderlineValues.Single }) },
             { TagNames.Kbd, el => new PhrasingElementExpression((IHtmlElement) el) },
             { TagNames.Mark, el => new PhrasingElementExpression((IHtmlElement) el, new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" /* yellow */ }) },
+            { TagNames.Math, el => new Math.MathExpression(el) },
             { TagNames.NoBr, el => new PhrasingElementExpression((IHtmlElement) el) },
             { TagNames.Ol, el => new ListExpression((IHtmlElement) el) },
             { TagNames.Pre, el => new PreElementExpression((IHtmlElement) el) },
@@ -70,7 +71,7 @@ abstract class HtmlDomExpression
             { TagNames.Sub, el => new PhrasingElementExpression((IHtmlElement) el, new VerticalTextAlignment() { Val = VerticalPositionValues.Subscript }) },
             { TagNames.Sup, el => new PhrasingElementExpression((IHtmlElement) el, new VerticalTextAlignment() { Val = VerticalPositionValues.Superscript }) },
             { TagNames.Svg, el => new SvgExpression((AngleSharp.Svg.Dom.ISvgSvgElement) el) },
-            { TagNames.Table, el => new TableExpression((IHtmlTableElement) el) },
+            { TagNames.Table, el => new Table.TableExpression((IHtmlTableElement) el) },
             { TagNames.Time, el => new PhrasingElementExpression((IHtmlElement) el) },
             { TagNames.Tt, el => new PhrasingElementExpression((IHtmlElement) el) },
             { TagNames.U, el => new PhrasingElementExpression((IHtmlElement) el, new Underline() { Val = UnderlineValues.Single }) },

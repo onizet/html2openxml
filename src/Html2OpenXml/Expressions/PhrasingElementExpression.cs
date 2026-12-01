@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Dom;
@@ -14,7 +14,8 @@ namespace HtmlToOpenXml.Expressions;
 /// Process the parsing of a phrasing content. A Phrasing content is an inline layout content at the lower level
 /// that consists of text and HTML elements that mark up the text within paragraphs.
 /// </summary>
-class PhrasingElementExpression(IHtmlElement node, OpenXmlLeafElement? styleProperty = null) : HtmlElementExpression
+class PhrasingElementExpression(IHtmlElement node, OpenXmlLeafElement? styleProperty = null)
+    : HtmlDomExpression, IStyleProvider
 {
     private readonly OpenXmlLeafElement? defaultStyleProperty = styleProperty;
 
@@ -49,7 +50,7 @@ class PhrasingElementExpression(IHtmlElement node, OpenXmlLeafElement? styleProp
         return runs;
     }
 
-    public override void CascadeStyles(OpenXmlElement element)
+    public virtual void CascadeStyles(OpenXmlElement element)
     {
         if (!runProperties.HasChildren || element is not Run run)
             return;
@@ -173,6 +174,6 @@ class PhrasingElementExpression(IHtmlElement node, OpenXmlLeafElement? styleProp
 
         // size are half-point font size
         if (font.Size.IsFixed)
-            runProperties.FontSize = new FontSize() { Val = Math.Round(font.Size.ValueInPoint * 2).ToString(CultureInfo.InvariantCulture) };
+            runProperties.FontSize = new FontSize() { Val = System.Math.Round(font.Size.ValueInPoint * 2).ToString(CultureInfo.InvariantCulture) };
     }
 }

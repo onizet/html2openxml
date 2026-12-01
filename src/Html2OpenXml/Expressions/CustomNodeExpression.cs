@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml;
@@ -22,16 +22,23 @@ namespace HtmlToOpenXml.Expressions;
 /// </summary>
 sealed class CustomNodeExpression(IHtmlNodeProcessor processor, INode node) : HtmlDomExpression
 {
-    sealed class ParsingContextAdapter(ParsingContext parsingContext) : IHtmlNodeContext
+    public sealed class ParsingContextAdapter(ParsingContext parsingContext) : IHtmlNodeContext
     {
         public MainDocumentPart MainPart => parsingContext.MainPart;
 
         public WordDocumentStyle DocumentStyle => parsingContext.DocumentStyle;
 
-        public void CascadeStyles(OpenXmlElement element)
-        {
-            parsingContext.CascadeStyles(element);
-        }
+        void IHtmlNodeContext.CascadeStyles(OpenXmlElement element)
+            => parsingContext.CascadeStyles(element);
+
+        IHtmlNodeContext IHtmlNodeContext.CreateChild()
+            => new ParsingContextAdapter(parsingContext.CreateChild(null, isStyleScoped: true));
+
+        long IHtmlNodeContext.GetAvailableContentWidthInEmus()
+            => parsingContext.GetAvailableContentWidth().ValueInEmus;
+
+        long IHtmlNodeContext.GetAvailableContentHeightInEmus()
+            => parsingContext.GetAvailableContentHeight().ValueInEmus;
     }
 
     public override IEnumerable<OpenXmlElement> Interpret(ParsingContext context)

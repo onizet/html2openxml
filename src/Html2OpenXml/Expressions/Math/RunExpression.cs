@@ -1,0 +1,60 @@
+/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
+ * Licensed under the MIT License.
+ * Please see the LICENSE file in the project root for full license information
+ */
+using AngleSharp.Dom;
+using DocumentFormat.OpenXml;
+
+namespace HtmlToOpenXml.Expressions.Math;
+
+/// <summary>
+/// Repreesents a textual expression.
+/// </summary>
+sealed class RunExpression(IElement node, bool isIdentifier = false) : MathNodeExpression
+{
+    private const string MathFontName = "Cambria Math";
+
+
+    public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
+    {
+        var text = node.TextContent?.Trim() ?? string.Empty;
+        var run = CreateRun(text);
+        //TODO: context.CascadeStyles(run);
+        return [run];
+    }
+
+    public mth.Run CreateRun(string text)
+    {
+        var run = new mth.Run(
+            new wp.RunProperties (
+                new wp.RunFonts { Ascii = MathFontName, HighAnsi = MathFontName, ComplexScript = MathFontName }
+            )
+        );
+
+        // With OMML, an identifier with more than 1 char (like: "sin" or "cos") or a number/operator
+        // must have the Plain style, otherwise Word display it in italic.
+        if (!isIdentifier || text.Length > 1)
+        {
+            run.MathRunProperties = new(
+                new mth.Style { Val = mth.StyleValues.Plain });
+        }
+
+        run.AppendChild(new mth.Text(text));
+        return run;
+    }
+
+    /// <summary>
+    /// Create a Run and preserve any whitespaces.
+    /// </summary>
+    public static mth.Run CreatePreservedSpaceRun(string spacedText)
+    {
+        return new mth.Run(
+            new mth.RunProperties(
+                new mth.Style { Val = mth.StyleValues.Plain }
+            ),
+            new wp.RunProperties(
+                new wp.RunFonts { Ascii = MathFontName, HighAnsi = MathFontName, ComplexScript = MathFontName },
+            new mth.Text(spacedText) { Space = SpaceProcessingModeValues.Preserve })
+        );
+    }
+}

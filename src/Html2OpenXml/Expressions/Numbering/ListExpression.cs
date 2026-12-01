@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
@@ -115,7 +115,7 @@ sealed class ListExpression(IHtmlElement node) : NumberingExpressionBase(node)
             if (!childElements.Any()) continue;
 
             // table must be aligned to the list item
-            var tables = childElements.OfType<Table>();
+            var tables = childElements.OfType<wp.Table>();
             AdjustTableIndent(tables);
 
             // ensure to filter out any non-paragraph like any nested table
@@ -136,7 +136,7 @@ sealed class ListExpression(IHtmlElement node) : NumberingExpressionBase(node)
         }
     }
 
-    private void AdjustTableIndent(IEnumerable<Table> tables)
+    private void AdjustTableIndent(IEnumerable<wp.Table> tables)
     {
         foreach (var table in tables)
         {
@@ -219,7 +219,7 @@ sealed class ListExpression(IHtmlElement node) : NumberingExpressionBase(node)
 
         var instanceId = GetListInstance(abstractNumId);
         var dir = node.GetTextDirection();
-        var newLevel = Math.Min(currentLevel + 1, MaxLevel);
+        var newLevel = System.Math.Min(currentLevel + 1, MaxLevel);
 
         // be sure to restart to 1 any nested ordered list
         if (currentLevel > 0 && isOrderedTag)
