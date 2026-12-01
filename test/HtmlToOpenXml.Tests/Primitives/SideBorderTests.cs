@@ -94,8 +94,13 @@ namespace HtmlToOpenXml.Tests.Primitives
                 Assert.That(border.Bottom.Width.ValueInPoint, Is.EqualTo(bottom));
                 Assert.That(border.Left.Width.ValueInPoint, Is.EqualTo(left));
             }
-            //TODO: look to fix Empty.ISEmpty
+        }
+
+        [Test]
+        public void EmptyBorders_ShouldBeEmpty()
+        {
             var emptyOne = HtmlBorder.Empty;
+            Assert.That(emptyOne.IsEmpty, Is.True);
         }
 
         [TestCase("border-color: red; border-style: solid;", "red", "red", "red", "red")]

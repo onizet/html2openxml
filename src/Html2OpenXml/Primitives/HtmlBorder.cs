@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -14,8 +14,6 @@ namespace HtmlToOpenXml;
 struct HtmlBorder(SideBorder all)
 {
     public static readonly HtmlBorder Empty = new();
-
-    private SideBorder top = all, right = all, bottom = all, left = all;
 
 
     public void ParseWidths(ReadOnlySpan<char> span)
@@ -40,10 +38,10 @@ struct HtmlBorder(SideBorder all)
             return;
         }
 
-        top = top.Apply(sides.Top);
-        right = right.Apply(sides.Right);
-        bottom = bottom.Apply(sides.Bottom);
-        left = left.Apply(sides.Left);
+        Top = Top.Apply(sides.Top);
+        Right = Right.Apply(sides.Right);
+        Bottom = Bottom.Apply(sides.Bottom);
+        Left = Left.Apply(sides.Left);
     }
 
     public void ParseStyles(ReadOnlySpan<char> span)
@@ -58,10 +56,10 @@ struct HtmlBorder(SideBorder all)
             return;
         }
 
-        top = top.Apply(sides.Top);
-        right = right.Apply(sides.Right);
-        bottom = bottom.Apply(sides.Bottom);
-        left = left.Apply(sides.Left);
+        Top = Top.Apply(sides.Top);
+        Right = Right.Apply(sides.Right);
+        Bottom = Bottom.Apply(sides.Bottom);
+        Left = Left.Apply(sides.Left);
     }
 
     //____________________________________________________________________
@@ -70,38 +68,22 @@ struct HtmlBorder(SideBorder all)
     /// <summary>
     /// Gets or sets the unit of the bottom side.
     /// </summary>
-    public SideBorder Bottom
-    {
-        readonly get => bottom;
-        set => bottom = value;
-    }
+    public SideBorder Bottom { readonly get; set; } = all;
 
     /// <summary>
     /// Gets or sets the unit of the left side.
     /// </summary>
-    public SideBorder Left
-    {
-        readonly get => left;
-        set => left = value;
-    }
+    public SideBorder Left { readonly get; set; } = all;
 
     /// <summary>
     /// Gets or sets the unit of the top side.
     /// </summary>
-    public SideBorder Top
-    {
-        readonly get => top;
-        set => top = value;
-    }
+    public SideBorder Top { readonly get; set; } = all;
 
     /// <summary>
     /// Gets or sets the unit of the right side.
     /// </summary>
-    public SideBorder Right
-    {
-        readonly get => right;
-        set => right = value;
-    }
+    public SideBorder Right { readonly get; set; } = all;
 
     /// <summary>
     /// Gets whether at least one side has been specified.
