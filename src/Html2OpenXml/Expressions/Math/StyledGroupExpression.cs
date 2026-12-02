@@ -22,20 +22,7 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
         ComposeStyles();
         var mathStyleContext = context.CreateChild();
 
-        var runs = new List<OpenXmlElement>();
-        foreach (var child in node.ChildNodes)
-        {
-            var expression = MathNodeFactory.Create(child);
-            if (expression == null) continue;
-
-            foreach (var element in expression.Build(mathStyleContext))
-            {
-                mathStyleContext.CascadeStyles(element);
-                runs.Add(element);
-            }
-        }
-
-        return runs;
+        return Build(mathStyleContext, node.Children);
     }
 
     /// <summary>
