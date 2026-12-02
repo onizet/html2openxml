@@ -43,42 +43,32 @@
 </math>
 
 <p>The quadratic formula is:</p>
-  <math display="block">
+<math xmlns="http://w3.org" display="block">
+  <mi>x</mi>
+  <mo>=</mo>
+  <mfrac>
     <mrow>
-      <mi>x</mi>
-      <mo>=</mo>
-      <mfrac>
-        <mrow>
-          <mrow>
-            <mo>−</mo>
-            <mi>b</mi>
-          </mrow>
-          <mo>±</mo>
-          <msqrt>
-            <mrow>
-              <msup>
-                <mi>b</mi>
-                <mn>2</mn>
-              </msup>
-              <mo>−</mo>
-              <mrow>
-                <mn>4</mn>
-                <mo>⁢</mo>
-                <mi>a</mi>
-                <mo>⁢</mo>
-                <mi>c</mi>
-              </mrow>
-            </mrow>
-          </msqrt>
-        </mrow>
-        <mrow>
+      <mo>&#x2212;</mo> <!-- Signe moins (−) -->
+      <mi>b</mi>
+      <mo>&#x00B1;</mo> <!-- Symbole plus ou moins (±) -->
+      <msqrt>
+        <msup>
+          <mi>b</mi>
           <mn>2</mn>
-          <mo>⁢</mo>
-          <mi>a</mi>
-        </mrow>
-      </mfrac>
+        </msup>
+        <mo>&#x2212;</mo>
+        <mn>4</mn>
+        <mi>a</mi>
+        <mi>c</mi>
+      </msqrt>
     </mrow>
-  </math>
+    <mrow>
+      <mn>2</mn>
+      <mi>a</mi>
+    </mrow>
+  </mfrac>
+</math>
+
 
   <math display="block">
   <mfrac>
@@ -123,6 +113,20 @@
   </msubsup>
 </math>
 
+<p>TOP CURLY BRACKET</p>
+<math display="block">
+  <mover accent="true">
+    <mrow>
+      <mi>x</mi>
+      <mo>+</mo>
+      <mi>y</mi>
+      <mo>+</mo>
+      <mi>z</mi>
+    </mrow>
+    <mo>&#x23DE;</mo>
+  </mover>
+</math>
+
 <math display="block">
   <mstyle displaystyle="false" mathcolor="red">
     <munder>
@@ -139,4 +143,146 @@
       <mi>N</mi>
     </munderover>
   </mstyle>
+</math>
+
+<hr/>
+
+<p>Nary</p>
+<math xmlns="http://w3.org" display="block">
+  <munderover>
+    <mo>∑</mo>
+    <mrow>
+      <mi>i</mi>
+      <mo>=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mi>n</mi>
+  </munderover>
+  <msup>
+    <mi>i</mi>
+    <mn>2</mn>
+  </msup>
+</math>
+<hr/>
+<math xmlns="http://w3.org" display="block">
+  <msubsup>
+    <mo>∫</mo>
+    <mn>0</mn>
+    <mi>∞</mi>
+  </msubsup>
+  <msup>
+    <mi>e</mi>
+    <mrow>
+      <mo>-</mo>
+      <mi>x</mi>
+    </mrow>
+  </msup>
+  <mi>d</mi>
+  <mi>x</mi>
+</math>
+<hr/>
+<p>Premier</p>
+<math xmlns="http://w3.org" display="block">
+  <munder>
+    <mo>∏</mo>
+    <mrow>
+      <mi>p</mi>
+      <mtext>&nbsp;premier</mtext>
+    </mrow>
+  </munder>
+  <mfrac>
+    <mn>1</mn>
+    <mrow>
+      <mn>1</mn>
+      <mo>-</mo>
+      <msup>
+        <mi>p</mi>
+        <mrow>
+          <mo>-</mo>
+          <mi>s</mi>
+        </mrow>
+      </msup>
+    </mrow>
+  </mfrac>
+</math>
+<hr/>
+<math xmlns="http://w3.org" display="block">
+  <mo>∮</mo>
+  <mover>
+    <mi>E</mi>
+    <mo>→</mo>
+  </mover>
+  <mo>⋅</mo>
+  <mi>d</mi>
+  <mover>
+    <mi>l</mi>
+    <mo>→</mo>
+  </mover>
+</math>
+<hr/>
+<math xmlns="http://w3.org" display="block">
+  <munderover>
+    <mo>⋃</mo>
+    <mrow>
+      <mi>k</mi>
+      <mo>=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mrow>
+      <mi>n</mi>
+      <mo>+</mo>
+      <mn>1</mn>
+    </mrow>
+  </munderover>
+  <msub>
+    <mi>A</mi>
+    <mi>k</mi>
+  </msub>
+</math>
+
+<hr/>
+
+<math display="block">
+  <mi mathvariant="normal">X</mi>
+  <mo>=</mo>
+  <mtable frame="solid" rowlines="solid" align="axis 3">
+    <mtr>
+      <mtd><mi>A</mi></mtd>
+      <mtd><mi>B</mi></mtd>
+    </mtr>
+    <mtr>
+      <mtd><mi>C</mi></mtd>
+      <mtd><mi>D</mi></mtd>
+    </mtr>
+    <mtr>
+      <mtd><mi>E</mi></mtd>
+      <mtd><mi>F</mi></mtd>
+    </mtr>
+  </mtable>
+</math>
+
+<hr/>
+
+<p>msub with one limit only</p>
+<math display="block">
+<msub>
+  <mo>∫</mo>
+  <mi>Ω</mi>
+</msub>
+<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi>
+</math>
+
+<p>Nary with Sum in mrow and the operand outside mrow</p>
+<math display="block">
+<mrow>
+  <munderover>
+    <mo>∑</mo>
+    <mi>i</mi>
+    <mi>n</mi>
+</munderover>
+</mrow>
+<msup>
+    <mi>i</mi>
+    <mn>2</mn>
+</msup>
 </math>

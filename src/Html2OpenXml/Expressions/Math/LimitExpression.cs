@@ -12,6 +12,10 @@ namespace HtmlToOpenXml.Expressions.Math;
 /// </summary>
 sealed class LimitExpression(IElement node) : MathNodeExpression
 {
+    private static readonly HashSet<char> HorizontalGroupChars =
+        ['⏞', '⏟', '⏠', '⏡', '⏜', '⏝'];
+
+
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {
         if (node.ChildElementCount < 2)
@@ -37,6 +41,24 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
 
         // Upper and lower limits (ex: lim_{x->0}, annoted arrows, accents)
         var baseElements = Build(context, node.Children[0]);
+
+        if (isOver || isUnder)
+        {
+            // use GroupChar to stretch the horizontal brackets/braces (overbrace, underbrace, etc.)
+            var charText = node.Children[1].TextContent?.Trim();
+            if (charText?.Length == 1 && HorizontalGroupChars.Contains(charText[0]))
+            {
+                yield return new mth.GroupChar(
+                    new mth.GroupCharProperties(
+                        new mth.AccentChar { Val = charText },
+                        new mth.Position { Val = isOver ? mth.VerticalJustificationValues.Top : mth.VerticalJustificationValues.Bottom },
+                        new mth.VerticalJustification { Val = isOver ? mth.VerticalJustificationValues.Bottom : mth.VerticalJustificationValues.Top }
+                    ),
+                    new mth.Base(baseElements)
+                );
+                yield break;
+            }
+        }
 
         if (isUnder)
         {
