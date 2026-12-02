@@ -26,7 +26,7 @@ static class MathNodeFactory
             { "MI", el => new RunExpression(el, isIdentifier: true) }, // (e.g.: x, y, sin)
             { "MN", el => new RunExpression(el) },     // number
             { "MO", el => new RunExpression(el) },     // operator
-            { "MTEXT", el => new RunExpression(el) },  // text (legend or comment)
+            { "MTEXT", el => new RunExpression(el, preserveWhitespace: true) },  // text (legend or comment)
             { "MS", el => new RunExpression(el) },     // string literal
             { "MROOT", el => new RootExpression(el) }, // root with base index
             { "MSUB", el => new SubscriptExpression(el) },

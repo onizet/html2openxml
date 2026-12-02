@@ -17,6 +17,9 @@ sealed class SubscriptExpression(IElement node) : MathNodeExpression
         if (node.ChildElementCount < 2)
             return [];
 
+        if (TryGetNaryOperator(node.Children[0], out var opChar))
+            return [CreateNary(context, opChar, node.Children[1], null, isSubSupLocation: true)];
+
         return [new mth.Subscript(
             new mth.Base(Build(context, node.Children[0])),
             new mth.SubArgument(Build(context, node.Children[1]))

@@ -29,18 +29,48 @@ abstract class MathNodeExpression
     /// </param>
     public abstract IEnumerable<OpenXmlElement> Build(IHtmlNodeContext context);
 
-    protected static IEnumerable<OpenXmlElement> Build (
+    public static IEnumerable<OpenXmlElement> Build(
         IHtmlNodeContext context, IEnumerable<IElement> childNodes)
     {
+        var elements = childNodes.ToList();
         var runs = new List<OpenXmlElement>();
-        foreach (var child in childNodes)
+
+        for (int i = 0; i < elements.Count; i++)
         {
+            var child = elements[i];
             var expression = MathNodeFactory.Create(child);
             if (expression == null) continue;
 
             foreach (var element in expression.Build(context))
             {
-                //context.CascadeStyles(element);
+                // if the element is a Nary, consume the next child and push it inside the Nary.
+                // Otherwise, Word will display a squared empty rectangle.
+                if (element is mth.Nary nary
+                    && nary.Base?.HasChildren == false)
+                {
+                    if (i + 1 < elements.Count)
+                    {
+                        var remaining = Build(context, elements.Skip(i + 1)).ToList();
+                        if (remaining.Count > 0)
+                        {
+                            nary.Base.Append(remaining[0]);
+
+                            // if the nary stands inside <mstyle>, ensure to apply any promoted style
+                            context.CascadeStyles(element);
+                            runs.Add(element);
+
+                            runs.AddRange(remaining.Skip(1));
+                            return runs;
+                        }
+                    }
+
+                    // if Nary is the last element, create an empty run to hide the empty square
+                    nary.Base.Append(new mth.Run(new mth.Text(" ") {
+                        Space = SpaceProcessingModeValues.Preserve
+                    }));
+                }
+
+                context.CascadeStyles(element);
                 runs.Add(element);
             }
         }
@@ -70,7 +100,16 @@ abstract class MathNodeExpression
     protected static bool TryGetNaryOperator(IElement element, out string opChar)
     {
         opChar = string.Empty;
-        if (element.TagName != "MO")
+
+        // unfold all the <mo|mstyle> containing one single child
+        // we look for a lone <mo>
+        while ((element.TagName.Is("MROW") || element.TagName.Is("MSTYLE"))
+           && element.ChildElementCount == 1)
+        {
+            element = element.Children[0];
+        }
+
+        if (!element.TagName.Is("MO"))
             return false;
 
         var text = element.TextContent?.Trim();
@@ -85,13 +124,14 @@ abstract class MathNodeExpression
 
     /// <summary>
     /// Creates an OpenXML <see cref="mth.Nary"/> element with optional lower and upper limits.
+    /// The benefits is a more realistic rendering for a taller n-ary operator.
     /// </summary>
     protected static mth.Nary CreateNary(IHtmlNodeContext context,
-        string opChar, IElement? subElement, IElement? supElement, bool isSubSupLocation)
+        string opChar, IElement? subElement, IElement? supElement,
+        bool isSubSupLocation, IElement? baseElement = null)
     {
         var props = new mth.NaryProperties(
             new mth.AccentChar { Val = opChar },
-            //new mth.GrowOperators { Val = mth.BooleanValues.On },
             new mth.LimitLocation {
                 Val = isSubSupLocation?
                     mth.LimitLocationValues.SubscriptSuperscript : mth.LimitLocationValues.UnderOver
@@ -110,6 +150,10 @@ abstract class MathNodeExpression
         else
             props.AppendChild(new mth.HideSuperArgument { Val = mth.BooleanValues.On });
 
-        return new mth.Nary(props, subArg, supArg, new mth.Base());
+        var baseArg = new mth.Base();
+        if (baseElement != null)
+            baseArg.Append(Build(context, baseElement));
+
+        return new mth.Nary(props, subArg, supArg, baseArg);
     }
 }

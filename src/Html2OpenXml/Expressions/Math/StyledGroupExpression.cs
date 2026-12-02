@@ -41,7 +41,7 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
     /// <summary>
     /// Prepare the conversion of style attributes of the current Math element to OpenXml equivalent.
     /// </summary>
-    private void ComposeStyles ()
+    internal void ComposeStyles ()
     {
         var styleAttributes = HtmlAttributeCollection.ParseStyle(node.GetAttribute("style"));
 
@@ -64,19 +64,39 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
 
         var font = styleAttributes.GetFont();
         Unit fontSize = font.Size;
+
         if (!fontSize.IsValid)
             fontSize = Unit.Parse(node.GetAttribute("mathsize").AsSpan());
         if (fontSize.IsFixed && fontSize.Value > 0)
             runProperties.FontSize = new FontSize() { Val = Round(fontSize.ValueInPoint * 2).ToString(CultureInfo.InvariantCulture) };
 
-        if (font.Style == FontStyle.Italic)
+        var fontStyle = font.Style;
+        var fontWeight = font.Weight;
+
+        var mathVariant = node.GetAttribute("mathvariant");
+        if (mathVariant.Is("bold"))
+        {
+            fontWeight = FontWeight.Bold;
+        }
+        else if (mathVariant.Is("italic"))
+        {
+            fontStyle = FontStyle.Italic;
+        }
+        if (mathVariant.Is("normal"))
+        {
+            fontStyle = FontStyle.Normal;
+            fontWeight = FontWeight.Normal;
+        }
+
+
+        if (fontStyle == FontStyle.Italic)
             runProperties.Italic = new Italic();
-        else if (font.Style == FontStyle.Normal)
+        else if (fontStyle == FontStyle.Normal)
             runProperties.Italic = new Italic() { Val = false };
 
-        if (font.Weight == FontWeight.Bold || font.Weight == FontWeight.Bolder)
+        if (fontWeight == FontWeight.Bold || font.Weight == FontWeight.Bolder)
             runProperties.Bold = new Bold();
-        else if (font.Weight == FontWeight.Normal)
+        else if (fontWeight == FontWeight.Normal)
             runProperties.Bold = new Bold() { Val = false };
     }
 

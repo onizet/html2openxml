@@ -17,6 +17,9 @@ sealed class SuperscriptExpression(IElement node) : MathNodeExpression
         if (node.ChildElementCount < 2)
             return [];
 
+        if (TryGetNaryOperator(node.Children[0], out var opChar))
+            return [CreateNary(context, opChar, null, node.Children[1], isSubSupLocation: true)];
+
         return [new mth.Superscript(
             new mth.Base(Build(context, node.Children[0])),
             new mth.SuperArgument(Build(context, node.Children[1]))

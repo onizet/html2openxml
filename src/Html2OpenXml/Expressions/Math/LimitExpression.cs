@@ -45,6 +45,17 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
                 new mth.Limit(Build(context, node.Children[1]))
             );
         }
+        else if (isOver && node.GetAttribute("accent").Is("true"))
+        {
+            var accentChar = node.Children[1].TextContent?.Trim();
+            if (!string.IsNullOrEmpty(accentChar))
+            {
+                yield return new mth.Accent(
+                    new mth.AccentProperties(new mth.AccentChar { Val = accentChar }),
+                    new mth.Base(baseElements)
+                );
+            }
+        }
         else if (isOver)
         {
             yield return new mth.LimitUpper(

@@ -29,12 +29,16 @@ sealed class FractionExpression(IElement node) : MathNodeExpression
                 new mth.FractionType { Val = mth.FractionTypeValues.Skewed }
             );
         }
-        // linethickness="0" -> binomial coefficients
-        else if (node.GetAttribute("linethickness") == "0")
+        else if (node.HasAttribute("linethickness"))
         {
-            fraction.FractionProperties = new mth.FractionProperties(
-                new mth.FractionType { Val = mth.FractionTypeValues.NoBar }
-            );
+            // linethickness="0" -> binomial coefficients
+            var thickness = Unit.Parse(node.GetAttribute("linethickness"));
+            if (thickness.IsValid && thickness.Value == 0)
+            {
+                fraction.FractionProperties = new mth.FractionProperties(
+                    new mth.FractionType { Val = mth.FractionTypeValues.NoBar }
+                );
+            }
         }
 
         return [fraction];

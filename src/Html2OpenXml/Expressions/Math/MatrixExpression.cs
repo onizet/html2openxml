@@ -14,17 +14,24 @@ sealed class MatrixExpression(IElement node) : MathNodeExpression
 {
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {
-        var matrix = new mth.Matrix();
+        // align the matrix with the preceding operator (e.g., '=')
+        var matrix = new mth.Matrix(
+            new mth.MatrixProperties(
+                new mth.BaseJustification { Val = mth.VerticalAlignmentValues.Center })
+        );
 
-        foreach (var row in node.ChildNodes.Where(c => c.NodeName == "MTR"))
+        foreach (var row in node.ChildNodes.Where(c => c.NodeName.Is("MTR")))
         {
             var matrixRow = new mth.MatrixRow();
 
-            foreach (var cell in row.ChildNodes.Where(c => c.NodeName == "MTD"))
+            foreach (var cell in row.ChildNodes.Where(c => c.NodeName.Is("MTD")))
             {
                 var childElements = Build(context, cell.ChildNodes.OfType<IElement>()).ToList();
                 if (childElements.Count == 0)
-                    childElements = [RunExpression.CreatePreservedSpaceRun(string.Empty)];
+                {
+                    // avoid an empty cell
+                    childElements = [RunExpression.CreatePreservedSpaceRun(" ")];
+                }
 
                 matrixRow.AppendChild(
                     new mth.Base(childElements));

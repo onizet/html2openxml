@@ -17,6 +17,7 @@ sealed class FencedExpression(IElement node) : MathNodeExpression
     {
         var open = node.GetAttribute("open") ?? "(";
         var close = node.GetAttribute("close") ?? ")";
+        var separators = node.GetAttribute("separators") ?? ",";
 
         var delimiter = new mth.Delimiter(
             new mth.DelimiterProperties(
@@ -25,10 +26,25 @@ sealed class FencedExpression(IElement node) : MathNodeExpression
             )
         );
 
-        foreach (var child in node.Children)
+        if (node.ChildElementCount > 1 && separators.Length > 0)
         {
+            // SeparatorChar expect a char and not a string!
+            delimiter.DelimiterProperties!.SeparatorChar = new() { Val = separators[0].ToString() };
+        }
+
+        if (node.ChildElementCount == 0)
+        {
+            // ensure to display at least 1 run
             delimiter.Append(new mth.Base(
-                Build(context, child)));
+                RunExpression.CreatePreservedSpaceRun(" ")));
+        }
+        else
+        {
+            foreach (var child in node.Children)
+            {
+                delimiter.Append(new mth.Base(
+                    Build(context, child)));
+            }
         }
 
         yield return delimiter;
