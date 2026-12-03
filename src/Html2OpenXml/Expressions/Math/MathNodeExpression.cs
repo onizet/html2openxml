@@ -17,9 +17,9 @@ namespace HtmlToOpenXml.Expressions.Math;
 /// </summary>
 abstract class MathNodeExpression
 {
-    private static readonly HashSet<char> NaryOperators = new() {
+    private static readonly HashSet<char> NaryOperators = [
         '∑', '∏', '∐', '∫', '∬', '∭', '∮', '∯', '∰', '⋃', '⋂', '⋁', '⋀'
-    };
+    ];
 
     /// <summary>
     /// Build the OpenXml Math representation of the current MathML node.
