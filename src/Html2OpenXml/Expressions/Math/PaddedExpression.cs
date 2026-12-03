@@ -21,7 +21,7 @@ sealed class PaddedExpression(IElement node) : MathNodeExpression
         }
 
         // proceed with enclosed content
-        foreach (var child in Build(context, node.Children))
+        foreach (var child in BuildChildren(context, node.Children))
         {
             yield return child;
         }

@@ -18,8 +18,8 @@ sealed class RootExpression(IElement node) : MathNodeExpression
             return [];
 
         return [new mth.Radical(
-            new mth.Degree(Build(context, node.Children[1])),
-            new mth.Base(Build(context, node.Children[0]))
+            new mth.Degree(BuildChild(context, node.Children[1])),
+            new mth.Base(BuildChild(context, node.Children[0]))
         )];
     }
 }

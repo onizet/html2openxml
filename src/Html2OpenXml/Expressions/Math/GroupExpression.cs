@@ -15,7 +15,7 @@ sealed class GroupExpression(IElement node) : MathNodeExpression
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {
         // proceed with enclosed content
-        foreach (var child in Build(context, node.Children))
+        foreach (var child in BuildChildren(context, node.Children))
         {
             yield return child;
         }

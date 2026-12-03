@@ -23,7 +23,7 @@ static class MathNodeFactory
     {
         return new Dictionary<string, Func<IElement, MathNodeExpression>>(StringComparer.InvariantCultureIgnoreCase) {
             { "MSQRT", el => new SqrtExpression(el) },
-            { "MI", el => new RunExpression(el, isIdentifier: true) }, // (e.g.: x, y, sin)
+            { "MI", el => new RunExpression(el, isMathIdentifier: true) }, // (e.g.: x, y, sin)
             { "MN", el => new RunExpression(el) },     // number
             { "MO", el => new RunExpression(el) },     // operator
             { "MTEXT", el => new RunExpression(el, preserveWhitespace: true) },  // text (legend or comment)

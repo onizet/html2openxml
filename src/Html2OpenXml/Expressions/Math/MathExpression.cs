@@ -21,7 +21,7 @@ sealed class MathExpression(IElement node) : HtmlDomExpression
         var mathScopedContext = new HtmlNodeContextAdapter(
             context.CreateChild(null, isStyleScoped: true));
 
-        oMath.Append(MathNodeExpression.Build(mathScopedContext, mathElement.Children));
+        oMath.Append(MathNodeExpression.BuildChildren(mathScopedContext, mathElement.Children));
 
         var displayAttr = mathElement.GetAttribute("display");
         if (displayAttr.Is("block"))

@@ -22,7 +22,7 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
         ComposeStyles();
         var mathStyleContext = ((HtmlNodeContextAdapter) context).CreateChild(this);
 
-        return Build(mathStyleContext, node.Children);
+        return BuildChildren(mathStyleContext, node.Children);
     }
 
     /// <summary>

@@ -18,8 +18,8 @@ sealed class FractionExpression(IElement node) : MathNodeExpression
             return [];
 
         var fraction = new mth.Fraction(
-            new mth.Numerator(Build(context, node.Children[0])),
-            new mth.Denominator(Build(context, node.Children[1]))
+            new mth.Numerator(BuildChild(context, node.Children[0])),
+            new mth.Denominator(BuildChild(context, node.Children[1]))
         );
 
         // display oblique (e.g.  x/y)

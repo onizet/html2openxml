@@ -29,7 +29,7 @@ abstract class MathNodeExpression
     /// </param>
     public abstract IEnumerable<OpenXmlElement> Build(IHtmlNodeContext context);
 
-    public static IEnumerable<OpenXmlElement> Build(
+    public static IEnumerable<OpenXmlElement> BuildChildren(
         IHtmlNodeContext context, IEnumerable<IElement> childNodes)
     {
         var elements = childNodes.ToList();
@@ -50,7 +50,7 @@ abstract class MathNodeExpression
                 {
                     if (i + 1 < elements.Count)
                     {
-                        var remaining = Build(context, elements.Skip(i + 1)).ToList();
+                        var remaining = BuildChildren(context, elements.Skip(i + 1)).ToList();
                         if (remaining.Count > 0)
                         {
                             nary.Base.Append(remaining[0]);
@@ -78,7 +78,7 @@ abstract class MathNodeExpression
         return runs;
     }
 
-    protected static IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context, INode childNode)
+    protected static IEnumerable<OpenXmlElement> BuildChild (IHtmlNodeContext context, INode childNode)
     {
         var runs = new List<OpenXmlElement>();
         var expression = MathNodeFactory.Create(childNode);
@@ -140,19 +140,19 @@ abstract class MathNodeExpression
 
         var subArg = new mth.SubArgument();
         if (subElement != null)
-            subArg.Append(Build(context, subElement));
+            subArg.Append(BuildChild(context, subElement));
         else
             props.AppendChild(new mth.HideSubArgument { Val = mth.BooleanValues.On });
 
         var supArg = new mth.SuperArgument();
         if (supElement != null)
-            supArg.Append(Build(context, supElement));
+            supArg.Append(BuildChild(context, supElement));
         else
             props.AppendChild(new mth.HideSuperArgument { Val = mth.BooleanValues.On });
 
         var baseArg = new mth.Base();
         if (baseElement != null)
-            baseArg.Append(Build(context, baseElement));
+            baseArg.Append(BuildChild(context, baseElement));
 
         return new mth.Nary(props, subArg, supArg, baseArg);
     }

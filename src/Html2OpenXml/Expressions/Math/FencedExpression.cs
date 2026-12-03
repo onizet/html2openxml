@@ -43,7 +43,7 @@ sealed class FencedExpression(IElement node) : MathNodeExpression
             foreach (var child in node.Children)
             {
                 delimiter.Append(new mth.Base(
-                    Build(context, child)));
+                    BuildChild(context, child)));
             }
         }
 

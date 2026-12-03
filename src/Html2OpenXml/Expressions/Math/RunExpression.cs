@@ -11,7 +11,7 @@ namespace HtmlToOpenXml.Expressions.Math;
 /// Repreesents a textual expression.
 /// </summary>
 sealed class RunExpression(IElement node,
-    bool isIdentifier = false, bool preserveWhitespace = false) : MathNodeExpression
+    bool isMathIdentifier = false, bool preserveWhitespace = false) : MathNodeExpression
 {
     private const string MathFontName = "Cambria Math";
 
@@ -27,9 +27,10 @@ sealed class RunExpression(IElement node,
             )
         );
 
-        // With OMML, an identifier with more than 1 char (like: "sin" or "cos") or a number/operator
-        // must have the Plain style, otherwise Word display it in italic.
-        if (!isIdentifier || text.Length > 1)
+        // With OMML, single-character identifier are rendered using the default mathematical italic style.
+        // Multi-character identifiers (e.g.: "sin") as well as numbers and operators should be marked
+        // as Plain to avoid unintended italicization.
+        if (!isMathIdentifier || text.Length > 1)
         {
             run.MathRunProperties = new(
                 new mth.Style { Val = mth.StyleValues.Plain });

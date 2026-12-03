@@ -26,7 +26,7 @@ sealed class MatrixExpression(IElement node) : MathNodeExpression
 
             foreach (var cell in row.ChildNodes.Where(c => c.NodeName.Is("MTD")))
             {
-                var childElements = Build(context, cell.ChildNodes.OfType<IElement>()).ToList();
+                var childElements = BuildChildren(context, cell.ChildNodes.OfType<IElement>()).ToList();
                 if (childElements.Count == 0)
                 {
                     // avoid an empty cell

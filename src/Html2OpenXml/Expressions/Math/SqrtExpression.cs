@@ -14,7 +14,7 @@ sealed class SqrtExpression(IElement node) : MathNodeExpression
 {
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {
-        var childElements = Build(context, node.Children);
+        var childElements = BuildChildren(context, node.Children);
 
         return [new mth.Radical(
             new mth.RadicalProperties(new mth.HideDegree { Val = mth.BooleanValues.On }),

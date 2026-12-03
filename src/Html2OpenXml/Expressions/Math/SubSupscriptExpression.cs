@@ -24,9 +24,9 @@ sealed class SubSupscriptExpression(IElement node) : MathNodeExpression
         }
 
         return [new mth.SubSuperscript(
-            new mth.Base(Build(context, node.Children[0])),
-            new mth.SubArgument(Build(context, node.Children[1])),
-            new mth.SuperArgument(Build(context, node.Children[2]))
+            new mth.Base(BuildChild(context, node.Children[0])),
+            new mth.SubArgument(BuildChild(context, node.Children[1])),
+            new mth.SuperArgument(BuildChild(context, node.Children[2]))
         )];
     }
 }

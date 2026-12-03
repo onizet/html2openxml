@@ -14,7 +14,7 @@ sealed class PhantomExpression(IElement node) : MathNodeExpression
 {
     public override IEnumerable<OpenXmlElement> Build(IHtmlNodeContext context)
     {
-        var childElements = Build(context, node.Children);
+        var childElements = BuildChildren(context, node.Children);
         return [new mth.Phantom(
             new mth.PhantomProperties(new mth.ShowPhantom { Val = mth.BooleanValues.Off }),
             new mth.Base(childElements)

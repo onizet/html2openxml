@@ -40,7 +40,7 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
         }
 
         // Upper and lower limits (ex: lim_{x->0}, annoted arrows, accents)
-        var baseElements = Build(context, node.Children[0]);
+        var baseElements = BuildChild(context, node.Children[0]);
 
         if (isOver || isUnder)
         {
@@ -64,7 +64,7 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
         {
             yield return new mth.LimitLower(
                 new mth.Base(baseElements),
-                new mth.Limit(Build(context, node.Children[1]))
+                new mth.Limit(BuildChild(context, node.Children[1]))
             );
         }
         else if (isOver && node.GetAttribute("accent").Is("true"))
@@ -82,7 +82,7 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
         {
             yield return new mth.LimitUpper(
                 new mth.Base(baseElements),
-                new mth.Limit(Build(context, node.Children[1]))
+                new mth.Limit(BuildChild(context, node.Children[1]))
             );
         }
         else // isUnderOver : limit with both under and over expression
@@ -90,9 +90,9 @@ sealed class LimitExpression(IElement node) : MathNodeExpression
             yield return new mth.LimitUpper(
                 new mth.Base(new mth.LimitLower(
                     new mth.Base(baseElements),
-                    new mth.Limit(Build(context, node.Children[1]))
+                    new mth.Limit(BuildChild(context, node.Children[1]))
                 )),
-                new mth.Limit(Build(context, node.Children[2]))
+                new mth.Limit(BuildChild(context, node.Children[2]))
             );
         }
     }
