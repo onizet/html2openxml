@@ -18,7 +18,7 @@ sealed class MathExpression(IElement node) : HtmlDomExpression
             return [];
 
         var oMath = new mth.OfficeMath();
-        var mathScopedContext = new CustomNodeExpression.ParsingContextAdapter(
+        var mathScopedContext = new HtmlNodeContextAdapter(
             context.CreateChild(null, isStyleScoped: true));
 
         oMath.Append(MathNodeExpression.Build(mathScopedContext, mathElement.Children));

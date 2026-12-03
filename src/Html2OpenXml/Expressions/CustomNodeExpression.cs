@@ -22,27 +22,8 @@ namespace HtmlToOpenXml.Expressions;
 /// </summary>
 sealed class CustomNodeExpression(IHtmlNodeProcessor processor, INode node) : HtmlDomExpression
 {
-    public sealed class ParsingContextAdapter(ParsingContext parsingContext) : IHtmlNodeContext
-    {
-        public MainDocumentPart MainPart => parsingContext.MainPart;
-
-        public WordDocumentStyle DocumentStyle => parsingContext.DocumentStyle;
-
-        void IHtmlNodeContext.CascadeStyles(OpenXmlElement element)
-            => parsingContext.CascadeStyles(element);
-
-        IHtmlNodeContext IHtmlNodeContext.CreateChild()
-            => new ParsingContextAdapter(parsingContext.CreateChild(null, isStyleScoped: true));
-
-        long IHtmlNodeContext.GetAvailableContentWidthInEmus()
-            => parsingContext.GetAvailableContentWidth().ValueInEmus;
-
-        long IHtmlNodeContext.GetAvailableContentHeightInEmus()
-            => parsingContext.GetAvailableContentHeight().ValueInEmus;
-    }
-
     public override IEnumerable<OpenXmlElement> Interpret(ParsingContext context)
     {
-        return processor.Interpret(new ParsingContextAdapter(context), node);
+        return processor.Interpret(new HtmlNodeContextAdapter(context), node);
     }
 }

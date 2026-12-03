@@ -20,7 +20,7 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {
         ComposeStyles();
-        var mathStyleContext = context.CreateChild();
+        var mathStyleContext = ((HtmlNodeContextAdapter) context).CreateChild(this);
 
         return Build(mathStyleContext, node.Children);
     }
