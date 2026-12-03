@@ -35,7 +35,8 @@ sealed class RunExpression(IElement node,
                 new mth.Style { Val = mth.StyleValues.Plain });
         }
 
-        run.AppendChild(new mth.Text(text) {
+        // defensive check to prevent output of an empty run
+        run.AppendChild(new mth.Text(text.Length == 0? " " : text) {
             Space = preserveWhitespace? SpaceProcessingModeValues.Preserve : SpaceProcessingModeValues.Default
         });
 
