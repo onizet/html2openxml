@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Wordprocessing;
 using NUnit.Framework;
 using mth = DocumentFormat.OpenXml.Math;
 
@@ -77,6 +78,150 @@ public class MathTests : HtmlConverterTestBase
         Assert.That(groupChar!.GroupCharProperties?.AccentChar?.Val?.Value, Is.EqualTo("⏞"));
         Assert.That(groupChar.GroupCharProperties?.Position?.Val?.Value, Is.EqualTo(mth.VerticalJustificationValues.Top));
         Assert.That(groupChar.Base?.InnerText, Is.EqualTo("x+y+z"));
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test]
+    public async Task MStyle_Color_IsPropagatedToNaryAndChildRuns()
+    {
+        const string html = """
+          <math display="block">
+            <mstyle mathcolor="FF0000">
+              <munderover>
+                <mo>∑</mo>
+                <mi>i</mi>
+                <mi>n</mi>
+              </munderover>
+            </mstyle>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        var nary = mainPart.Document!.Body!.Descendants<mth.Nary>().Single();
+
+        Assert.That(nary.Descendants<Run>().All(r => r.RunProperties?.Color?.Val?.Value == "FF0000"),
+            "Every nested run must have the colour");
+
+        Assert.That(nary.NaryProperties?.GetFirstChild<mth.ControlProperties>()?.GetFirstChild<RunProperties>()?.Color?.Val?.Value,
+            Is.EqualTo("FF0000"), "The Nary must have also the colour");
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test]
+    public async Task NestedMStyle_OverridesParentColor()
+    {
+        const string html = """
+          <math>
+            <mstyle mathcolor="red">
+              <mi>A</mi>
+              <mstyle mathcolor="blue">
+                <mi>B</mi>
+              </mstyle>
+            </mstyle>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        var runs = mainPart.Document!.Body!.Descendants<mth.Run>().ToList();
+
+        Assert.That(runs[0].RunProperties?.Color?.Val?.Value, Is.EqualTo("FF0000"));
+        Assert.That(runs[1].RunProperties?.Color?.Val?.Value, Is.EqualTo("0000FF"));
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test(Description = "This protects a very Word-specific rule to avoid italicized operator.")]
+    public async Task IdentifierLongerThanOneCharacter_IsRenderedAsPlain()
+    {
+        const string html = """
+          <math>
+            <mi>sin</mi>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        var run = mainPart.Document!.Body!.Descendants<mth.Run>().Single();
+
+        Assert.That(run.MathRunProperties?.GetFirstChild<mth.Style>()?.Val?.Value, Is.EqualTo(mth.StyleValues.Plain));
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
+    [Test]
+    public async Task SingleLetterIdentifier_RetainsDefaultMathStyle()
+    {
+        const string html = """
+          <math>
+            <mi>x</mi>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        var run = mainPart.Document!.Body!
+            .Descendants<mth.Run>()
+            .Single();
+
+        Assert.That(run.MathRunProperties?.GetFirstChild<mth.Style>(), Is.Null);
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test]
+    public async Task LoneNaryOperator_GeneratesPlaceholderBase()
+    {
+        const string html = """
+          <math>
+            <munder>
+              <mo>∑</mo>
+              <mi>i</mi>
+            </munder>
+          </math>
+          """;
+
+        await converter.ParseBody(html);
+
+        var nary = mainPart.Document!.Body!.Descendants<mth.Nary>().Single();
+
+        Assert.That(nary.Base?.InnerText, Is.EqualTo(" "));
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test]
+    public async Task MathVariantBold_UpdatesMathStyle()
+    {
+        const string html = """
+          <math>
+            <mstyle mathvariant="bold">
+              <mi>x</mi>
+            </mstyle>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        var run = mainPart.Document!.Body!.Descendants<mth.Run>().Single();
+
+        Assert.That(run.MathRunProperties?.GetFirstChild<mth.Style>()?.Val?.Value, Is.EqualTo(mth.StyleValues.BoldItalic));
+        AssertThatOpenXmlDocumentIsValid();
+    }
+
+    [Test(Description = "Display:block will create a standalone paragraph with the math expression")]
+    public async Task DisplayBlock_CreatesMathParagraph()
+    {
+        const string html = """
+          <math display="block">
+            <mi>x</mi>
+          </math>
+        """;
+
+        await converter.ParseBody(html);
+
+        Assert.That(mainPart.Document!.Body!.Descendants<mth.Paragraph>().Count(), Is.EqualTo(1));
         AssertThatOpenXmlDocumentIsValid();
     }
 }

@@ -10,6 +10,7 @@ namespace HtmlToOpenXml.Tests.Primitives
     {
         [TestCase("#F00", 255, 0, 0, 1d)]
         [TestCase("#00FFFF", 0, 255, 255, 1d)]
+        [TestCase("00FFFF", 0, 255, 255, 1d)]
         [TestCase("red", 255, 0, 0, 1d)]
         [TestCase("rgb(106,  90, 205)", 106, 90, 205, 1d)]
         [TestCase("rgba(106, 90, 205, 0.6)", 106, 90, 205, 0.6d)]

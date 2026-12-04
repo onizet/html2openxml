@@ -44,8 +44,8 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
         if (span.Length < 3)
             return Empty;
 
-        // Is it in hexa? Note: we no more accept hexa value without preceding the '#'
-        if (span[0] == '#')
+        // Is it in hexa?
+        if (span[0] == '#' || IsLegacyHexColor(span))
         {
             return ParseHexa(span);
         }
@@ -76,7 +76,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
                 return FromArgb(r, g, b);
             }
         }
-        if (span.Length == 4)
+        else if (span.Length == 4)
         {
             // #0FF --> #00FFFF
             ReadOnlySpan<char> rSpan = [span[1], span[1]];
@@ -85,6 +85,15 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
             if (rSpan.TryParseByte(NumberStyles.HexNumber, out var r) &&
                 gSpan.TryParseByte(NumberStyles.HexNumber, out var g) &&
                 bSpan.TryParseByte(NumberStyles.HexNumber, out var b))
+            {
+                return FromArgb(r, g, b);
+            }
+        }
+        else if (span.Length == 6) // legacy missing the hexa
+        {
+            if (span.Slice(0, 2).TryParseByte(NumberStyles.HexNumber, out var r) &&
+                span.Slice(2, 2).TryParseByte(NumberStyles.HexNumber, out var g) &&
+                span.Slice(4, 2).TryParseByte(NumberStyles.HexNumber, out var b))
             {
                 return FromArgb(r, g, b);
             }
@@ -307,6 +316,37 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     public override string ToString()
     {
         return string.Format("A: {0:#0.##} R: {1:#0##} G: {2:#0##} B: {3:#0##}", A, R, G, B);
+    }
+
+#if NET5_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> normalizedColourChars =
+        System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
+#endif
+
+    /// <summary>
+    /// MathML accepts legacy hexa colour such as 'FF0000' (without the hex prefix)
+    /// </summary>
+    private static bool IsLegacyHexColor(ReadOnlySpan<char> span)
+    {
+        if (span.Length != 6)
+            return false;
+
+#if NET5_0_OR_GREATER
+        return span.IndexOfAnyExcept(normalizedColourChars) < 0;
+#else
+        foreach (char c in span)
+        {
+            bool isHex =
+                (c >= '0' && c <= '9') ||
+                (c >= 'A' && c <= 'F') ||
+                (c >= 'a' && c <= 'f');
+
+            if (!isHex)
+                return false;
+        }
+
+        return true;
+#endif
     }
 
     //____________________________________________________________________

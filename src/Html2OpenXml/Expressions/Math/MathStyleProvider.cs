@@ -70,7 +70,7 @@ sealed class MathStyleProvider : IStyleProvider
         else if (fontStyle == FontStyle.Normal)
             runProperties.Italic = new Italic() { Val = false };
 
-        if (fontWeight == FontWeight.Bold || font.Weight == FontWeight.Bolder)
+        if (fontWeight == FontWeight.Bold || fontWeight == FontWeight.Bolder)
             runProperties.Bold = new Bold();
         else if (fontWeight == FontWeight.Normal)
             runProperties.Bold = new Bold() { Val = false };
