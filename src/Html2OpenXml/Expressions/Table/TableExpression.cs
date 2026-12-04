@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Dom;
@@ -8,17 +8,18 @@ using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
-namespace HtmlToOpenXml.Expressions;
+namespace HtmlToOpenXml.Expressions.Table;
 
 /// <summary>
-/// Process the parsing of <c>pre</c> (preformatted) element.
+/// Process the parsing of <c>table</c> element.
 /// </summary>
-sealed class TableExpression(IHtmlTableElement node) : PhrasingElementExpression(node)
+sealed class TableExpression(IHtmlTableElement node)
+    : PhrasingElementExpression(node), IStyleProvider
 {
     /// <summary>MS Word has this hard-limit.</summary>
     internal const int MaxColumns = short.MaxValue;
     private readonly IHtmlTableElement tableNode = node;
-    private readonly Table table = new();
+    private readonly wp.Table table = new();
     private readonly TableProperties tableProperties = new();
     private TableColExpression[]? colStyleExpressions;
     private int colIndex;
@@ -141,7 +142,7 @@ sealed class TableExpression(IHtmlTableElement node) : PhrasingElementExpression
             {
                 foreach (var cell in rowNodes[i].Cells)
                 {
-                    var colSpan = Math.Max(1, cell.ColumnSpan);
+                    var colSpan = System.Math.Max(1, cell.ColumnSpan);
                     for (int r = i; r < i + cell.RowSpan; r++)
                     {
                         rows[r] += colSpan;
@@ -150,10 +151,10 @@ sealed class TableExpression(IHtmlTableElement node) : PhrasingElementExpression
             }
 
             if (rows.Length > 0)
-                columnCount = Math.Max(rows.Max(), columnCount);
+                columnCount = System.Math.Max(rows.Max(), columnCount);
         }
 
-        return Math.Min(columnCount, MaxColumns);
+        return System.Math.Min(columnCount, MaxColumns);
     }
 
     protected override void ComposeStyles (ParsingContext context)

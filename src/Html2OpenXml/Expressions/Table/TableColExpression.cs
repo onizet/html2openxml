@@ -1,13 +1,14 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using static System.Math;
 
-namespace HtmlToOpenXml.Expressions;
+namespace HtmlToOpenXml.Expressions.Table;
 
 /// <summary>
 /// Process the parsing of a <c>col</c> element.
@@ -31,20 +32,20 @@ sealed class TableColExpression(IHtmlTableColumnElement node) : TableElementExpr
             {
                 // This value is specified in twentieths of a point.
                 // If this attribute is omitted, then the last saved width of the grid column is assumed to be zero.
-                column.Width = Math.Round(width.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture);
+                column.Width = Round(width.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture);
             }
             else if (width.Metric == UnitMetric.Percent)
             {
                 var maxWidth = context.GetAvailableContentWidth().Value;
-                columnWidthPercent = Math.Max(0, Math.Min(100, width.Value));
-                column.Width = Math.Ceiling(maxWidth / 100d * columnWidthPercent.Value).ToString(CultureInfo.InvariantCulture);
+                columnWidthPercent = Max(0, Min(100, width.Value));
+                column.Width = Ceiling(maxWidth / 100d * columnWidthPercent.Value).ToString(CultureInfo.InvariantCulture);
             }
         }
 
         if (colNode.Span == 0)
             return [column];
 
-        var elements = new OpenXmlElement[Math.Min(colNode.Span, TableExpression.MaxColumns)];
+        var elements = new OpenXmlElement[Min(colNode.Span, TableExpression.MaxColumns)];
         elements[0] = column;
 
         for (int i = 1; i < elements.Length; i++)

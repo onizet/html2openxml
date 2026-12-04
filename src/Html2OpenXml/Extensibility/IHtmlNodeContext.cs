@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -18,12 +18,12 @@ namespace HtmlToOpenXml;
 public interface IHtmlNodeContext
 {
     /// <summary>
-    /// The mainDocumentPart where converted content will be inserted.
+    /// Gets the main document part of the Word document being generated.
     /// </summary>
     MainDocumentPart MainPart { get; }
 
     /// <summary>
-    /// Gets the style translator used for the current conversion.
+    /// Gets the document style services used for the current conversion.
     /// </summary>
     WordDocumentStyle DocumentStyle { get; }
 
@@ -37,4 +37,20 @@ public interface IHtmlNodeContext
     /// </summary>
     /// <param name="element">The OpenXml element that should receive the inherited styles.</param>
     void CascadeStyles(OpenXmlElement element);
+
+    /// <summary>
+    /// Creates a new isolated child context by capturing the current global state.
+    /// Styles encountered here are contained and will not propagate context changes upwards to parent nodes.
+    /// </summary>
+    IHtmlNodeContext CreateChild();
+
+    /// <summary>
+    /// Gets the maximum width for the content, expressed in EMUs unit.
+    /// </summary>
+    long GetAvailableContentWidthInEmus();
+
+    /// <summary>
+    /// Gets the maximum height for the content, expressed in EMUs unit.
+    /// </summary>
+    long GetAvailableContentHeightInEmus();
 }

@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -214,7 +214,7 @@ public static class WordDocumentFactory
         return paperSize switch {
             PaperSize.A6 => (5953, 8391),
             PaperSize.A5 => (8391, 11906),
-            PaperSize.A4 => (11906, 16838),
+            PaperSize.A4 => (11906, 16838),//1440 / 708 h/f
             PaperSize.A3 => (16838, 23811),
 
             PaperSize.B6 => (7087, 9978),

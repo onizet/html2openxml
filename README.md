@@ -19,6 +19,7 @@ document template, and custom resource resolution.
 - Images (PNG, JPEG, SVG, Data URI)
 - Internal hyperlinks and bookmarks
 - Right-to-left (RTL) documents
+- MathML equations
 - CSS stylesheet support (optional package)
 
 Supports **.NET Framework 4.6.2**, **.NET Standard 2.0**, **.NET 8** **.NET 10**.

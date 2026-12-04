@@ -33,7 +33,7 @@ namespace HtmlToOpenXml.Tests
 
         protected void AssertThatOpenXmlDocumentIsValid()
         {
-            var validator = new OpenXmlValidator(FileFormatVersions.Office2021);
+            var validator = new OpenXmlValidator(FileFormatVersions.Microsoft365);
             var errors = validator.Validate(package);
 
             if (!errors.GetEnumerator().MoveNext())
@@ -46,7 +46,7 @@ namespace HtmlToOpenXml.Tests
                     TestContext.Error.WriteLine("\n\t{0}", error.Node.OuterXml);
             }
 
-            Assert.Fail("The document isn't conformant with Office 2021");
+            Assert.Fail("The document isn't conformant with Microsoft 365");
         }
     }
 }

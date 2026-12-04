@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Svg.Dom;
 using AngleSharp.Text;
@@ -12,7 +12,7 @@ using System.Text;
 
 using a = DocumentFormat.OpenXml.Drawing;
 using pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using wp = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using awp = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace HtmlToOpenXml.Expressions;
 
@@ -63,11 +63,11 @@ sealed class SvgExpression(ISvgSvgElement node) : ImageExpressionBase(node)
         string? description = svgNode.QuerySelector("desc")?.TextContent?.CollapseAndStrip() ?? string.Empty;
 
         var img = new Drawing(
-            new wp.Inline(
-                new wp.Extent() { Cx = widthInEmus, Cy = heightInEmus },
-                new wp.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
-                new wp.DocProperties() { Id = drawingObjId, Name = title, Description = description },
-                new wp.NonVisualGraphicFrameDrawingProperties
+            new awp.Inline(
+                new awp.Extent() { Cx = widthInEmus, Cy = heightInEmus },
+                new awp.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
+                new awp.DocProperties() { Id = drawingObjId, Name = title, Description = description },
+                new awp.NonVisualGraphicFrameDrawingProperties
                 {
                     GraphicFrameLocks = new a.GraphicFrameLocks() { NoChangeAspect = true }
                 },
@@ -122,12 +122,12 @@ sealed class SvgExpression(ISvgSvgElement node) : ImageExpressionBase(node)
         var width = Unit.Parse(svgNode.GetAttribute("width").AsSpan(), UnitMetric.Pixel);
         if (width.IsFixed && width.Value > 0)
         {
-            preferredSize.Width = (uint) Math.Abs(width.ValueInPx);
+            preferredSize.Width = (uint) System.Math.Abs(width.ValueInPx);
         }
         var height = Unit.Parse(svgNode.GetAttribute("height").AsSpan(), UnitMetric.Pixel);
         if (height.IsFixed && height.Value > 0)
         {
-            preferredSize.Height = (uint) Math.Abs(height.ValueInPx);
+            preferredSize.Height = (uint) System.Math.Abs(height.ValueInPx);
         }
 
         if (preferredSize.HasInvalidDimension &&
@@ -135,8 +135,8 @@ sealed class SvgExpression(ISvgSvgElement node) : ImageExpressionBase(node)
                 p => Unit.Parse(p, UnitMetric.Pixel), p => p.IsValid,
                 out (Unit, Unit, Unit, Unit) viewBox))
         {
-            preferredSize.Width = (uint) Math.Max(0, viewBox.Item3.ValueInPx);
-            preferredSize.Height = (uint) Math.Max(0, viewBox.Item4.ValueInPx);
+            preferredSize.Width = (uint) System.Math.Max(0, viewBox.Item3.ValueInPx);
+            preferredSize.Height = (uint) System.Math.Max(0, viewBox.Item4.ValueInPx);
         }
 
         if (preferredSize.HasInvalidDimension)

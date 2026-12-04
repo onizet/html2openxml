@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Html.Dom;
@@ -111,7 +111,7 @@ class BlockElementExpression: PhrasingElementExpression
                     paragraph.ParagraphProperties.AddChild(prop.CloneNode(true));
             }
         }
-        else if (tableProperties != null && element is Table table)
+        else if (tableProperties != null && element is wp.Table table)
         {
             var props = table.GetFirstChild<TableProperties>();
             if (props is null)
@@ -217,7 +217,7 @@ class BlockElementExpression: PhrasingElementExpression
         if (textIndent.IsValid)
         {
             indentation ??= new Indentation();
-            indentation.FirstLine = Math.Max(0, textIndent.ValueInDxa).ToString(CultureInfo.InvariantCulture);
+            indentation.FirstLine = System.Math.Max(0, textIndent.ValueInDxa).ToString(CultureInfo.InvariantCulture);
             paraProperties.Indentation = indentation;
         }
 
@@ -248,7 +248,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.spacingbetweenlines.line?view=openxml-3.0.1
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Auto,
-                    Line = Math.Round(lineHeight.Value * 240).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.Value * 240).ToString(CultureInfo.InvariantCulture)
                 };
             }
             else if (lineHeight.Metric == UnitMetric.Percent)
@@ -257,7 +257,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // let's rely this to "auto" behaviour
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Auto,
-                    Line = Math.Round(lineHeight.Value / 100 * 240).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.Value / 100 * 240).ToString(CultureInfo.InvariantCulture)
                 };
             }
             else
@@ -265,7 +265,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // twentieths of a point
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Exact,
-                    Line = Math.Round(lineHeight.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture)
                 };
             }
         }
@@ -303,12 +303,12 @@ class BlockElementExpression: PhrasingElementExpression
             foreach (var element in expression.Interpret(context))
             {
                 context.CascadeStyles(element);
-                if (element is Run || element is Hyperlink)
+                if (element is Run || element is Hyperlink || element is mth.OfficeMath)
                 {
                     runs.Add(element);
                     continue;
                 }
-                else if (element is Table && previousElement is Table)
+                else if (element is wp.Table && previousElement is wp.Table)
                 {
                     // Word merges adjacent tables if no pargraph separates them
                     flowElements.Add(new Paragraph());
@@ -362,7 +362,7 @@ class BlockElementExpression: PhrasingElementExpression
     /// <summary>
     /// Group all the paragraph inside a framed table.
     /// </summary>
-    protected Table CreateFrame(IEnumerable<OpenXmlElement> childElements)
+    protected wp.Table CreateFrame(IEnumerable<OpenXmlElement> childElements)
     {
         List<OpenXmlElement> childrens = childElements.ToList();
         if (childrens.LastOrDefault() is not Paragraph)
@@ -370,7 +370,7 @@ class BlockElementExpression: PhrasingElementExpression
 
         TableCell cell;
         TableProperties tableProperties;
-        Table framedTable = new(
+        wp.Table framedTable = new(
             tableProperties = new TableProperties {
                 TableWidth = new() {
                     Type = TableWidthUnitValues.Pct,

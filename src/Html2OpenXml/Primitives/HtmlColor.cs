@@ -37,17 +37,18 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     /// Try to parse a value (RGB(A) or HSL(A), hexadecimal, or named color) to its RGB representation.
     /// </summary>
     /// <param name="span">The color to parse.</param>
+    /// <param name="supportHexaLegacy">True to support parsing of hexa digits without '#' prefix.</param>
     /// <returns>Returns <see cref="HtmlColor.Empty"/> if parsing failed.</returns>
-    public static HtmlColor Parse(ReadOnlySpan<char> span)
+    public static HtmlColor Parse(ReadOnlySpan<char> span, bool supportHexaLegacy = false)
     {
         span = span.Trim();
         if (span.Length < 3)
             return Empty;
 
-        // Is it in hexa? Note: we no more accept hexa value without preceding the '#'
-        if (span[0] == '#')
+        // Is it in hexa?
+        if (IsHexColor(span, supportHexaLegacy))
         {
-            return ParseHexa(span);
+            return ParseHexa(span[0] == '#'? span.Slice(1) : span);
         }
 
         // RGB or RGBA
@@ -67,21 +68,21 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
 
     private static HtmlColor ParseHexa(ReadOnlySpan<char> span)
     {
-        if (span.Length == 7)
+        if (span.Length == 6)
         {
-            if (span.Slice(1, 2).TryParseByte(NumberStyles.HexNumber, out var r) &&
-                span.Slice(3, 2).TryParseByte(NumberStyles.HexNumber, out var g) &&
-                span.Slice(5, 2).TryParseByte(NumberStyles.HexNumber, out var b))
+            if (span.Slice(0, 2).TryParseByte(NumberStyles.HexNumber, out var r) &&
+                span.Slice(2, 2).TryParseByte(NumberStyles.HexNumber, out var g) &&
+                span.Slice(4, 2).TryParseByte(NumberStyles.HexNumber, out var b))
             {
                 return FromArgb(r, g, b);
             }
         }
-        if (span.Length == 4)
+        else if (span.Length == 3)
         {
             // #0FF --> #00FFFF
-            ReadOnlySpan<char> rSpan = [span[1], span[1]];
-            ReadOnlySpan<char> gSpan = [span[2], span[2]];
-            ReadOnlySpan<char> bSpan = [span[3], span[3]];
+            ReadOnlySpan<char> rSpan = [span[0], span[0]];
+            ReadOnlySpan<char> gSpan = [span[1], span[1]];
+            ReadOnlySpan<char> bSpan = [span[2], span[2]];
             if (rSpan.TryParseByte(NumberStyles.HexNumber, out var r) &&
                 gSpan.TryParseByte(NumberStyles.HexNumber, out var g) &&
                 bSpan.TryParseByte(NumberStyles.HexNumber, out var b))
@@ -89,6 +90,32 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
                 return FromArgb(r, g, b);
             }
         }
+        else if (span.Length == 4)
+        {
+            // #f008 --> #FF0000 with alpha 88
+            ReadOnlySpan<char> rSpan = [span[0], span[0]];
+            ReadOnlySpan<char> gSpan = [span[1], span[1]];
+            ReadOnlySpan<char> bSpan = [span[2], span[2]];
+            ReadOnlySpan<char> aSpan = [span[3], span[3]];
+            if (rSpan.TryParseByte(NumberStyles.HexNumber, out var r) &&
+                gSpan.TryParseByte(NumberStyles.HexNumber, out var g) &&
+                bSpan.TryParseByte(NumberStyles.HexNumber, out var b) &&
+                aSpan.TryParseByte(NumberStyles.HexNumber, out var alpha))
+            {
+                return FromArgb(alpha / 255d, r, g, b);
+            }
+        }
+        else if (span.Length == 8)
+        {
+            if (span.Slice(0, 2).TryParseByte(NumberStyles.HexNumber, out var r) &&
+                span.Slice(2, 2).TryParseByte(NumberStyles.HexNumber, out var g) &&
+                span.Slice(4, 2).TryParseByte(NumberStyles.HexNumber, out var b) &&
+                span.Slice(6, 2).TryParseByte(NumberStyles.HexNumber, out var alpha))
+            {
+                return FromArgb(alpha / 255d, r, g, b);
+            }
+        }
+
         return Empty;
     }
 
@@ -307,6 +334,49 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     public override string ToString()
     {
         return string.Format("A: {0:#0.##} R: {1:#0##} G: {2:#0##} B: {3:#0##}", A, R, G, B);
+    }
+
+#if NET5_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> normalizedColourChars =
+        System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
+#endif
+
+    /// <summary>
+    /// MathML accepts legacy hexa colour such as 'FF0000' (without the hex prefix),
+    /// which is very common with generated editor.
+    /// </summary>
+    private static bool IsHexColor(ReadOnlySpan<char> span, bool supportHexaLegacy)
+    {
+        if (span[0] == '#')
+        {
+            if (!(span.Length is 4 or 7 or 5 or 9))
+            {
+                return false;
+            }
+            span = span.Slice(1);
+        }
+        else if (!supportHexaLegacy || !(span.Length is 3 or 6))
+        {
+            return false;
+        }
+
+        // assert this contains only whitelisted characters
+#if NET5_0_OR_GREATER
+        return span.IndexOfAnyExcept(normalizedColourChars) < 0;
+#else
+        foreach (char c in span)
+        {
+            bool isHex =
+                (c >= '0' && c <= '9') ||
+                (c >= 'A' && c <= 'F') ||
+                (c >= 'a' && c <= 'f');
+
+            if (!isHex)
+                return false;
+        }
+
+        return true;
+#endif
     }
 
     //____________________________________________________________________
