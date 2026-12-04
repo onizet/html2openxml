@@ -39,9 +39,9 @@ static class MathNodeFactory
             { "MFENCED", el => new FencedExpression(el) },
             { "MSPACE", el => new SpaceExpression(el) },
             { "MPADDED", el => new PaddedExpression(el) },
-            { "MROW", el => new GroupExpression(el) },
-            { "MPHANTOM", el => new PhantomExpression(el) },
-            { "MSTYLE", el => new StyledGroupExpression(el) },
+            { "MROW", el => new MRowExpression(el) },
+            { "MPHANTOM", el => new MPhantomExpression(el) },
+            { "MSTYLE", el => new MStyleExpression(el) },
             { "MTABLE", el => new MatrixExpression(el) },
         };
     }

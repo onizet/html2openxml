@@ -10,25 +10,14 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace HtmlToOpenXml.Expressions.Math;
 
 /// <summary>
-/// Stylised group of expressions <c>mstyle</c>.
+/// Centralise CSS style for math nodes.
 /// </summary>
-sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStyleProvider
+sealed class MathStyleProvider : IStyleProvider
 {
     private readonly RunProperties runProperties = new();
 
 
-    public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
-    {
-        ComposeStyles();
-        var mathStyleContext = ((HtmlNodeContextAdapter) context).CreateChild(this);
-
-        return BuildChildren(mathStyleContext, node.Children);
-    }
-
-    /// <summary>
-    /// Prepare the conversion of style attributes of the current Math element to OpenXml equivalent.
-    /// </summary>
-    internal void ComposeStyles ()
+    public MathStyleProvider(IElement node)
     {
         var styleAttributes = HtmlAttributeCollection.ParseStyle(node.GetAttribute("style"));
 
@@ -90,23 +79,32 @@ sealed class StyledGroupExpression(IElement node) : MathNodeExpression, IStylePr
     /// <inheritdoc />
     public void CascadeStyles(OpenXmlElement element)
     {
-        if (!runProperties.HasChildren || element is not mth.Run run)
+        // is there any style to apply?
+        if (!runProperties.HasChildren)
             return;
 
+        if (element is mth.Run run)
+        {
+            CascadeStylesOnRun (run);
+        }
+        else if (element is mth.Nary nary)
+        {
+            nary.NaryProperties ??= new();
+            var ctrlPr = nary.NaryProperties.GetOrAddFirstChild<mth.ControlProperties>();
+            var naryRunProperties = ctrlPr.GetOrAddFirstChild<RunProperties>();
+            runProperties.MergeStyles(naryRunProperties);
+        }
+
+        foreach (var child in element.ChildElements)
+        {
+            CascadeStyles (child);
+        }
+    }
+
+    private void CascadeStylesOnRun(mth.Run run)
+    {
         run.RunProperties ??= new();
-
-        var knownTags = new HashSet<string>();
-        foreach (var prop in run.RunProperties)
-        {
-            knownTags.Add(prop.LocalName);
-        }
-
-        // inherit only properties that are not already defined
-        foreach (var prop in runProperties)
-        {
-            if (!knownTags.Contains(prop.LocalName))
-                run.RunProperties.AddChild(prop.CloneNode(true));
-        }
+        runProperties.MergeStyles(run.RunProperties);
 
         // MS Word works better if both RunStyle and MathRunStyle are set and synchronised.
         run.MathRunProperties ??= new();

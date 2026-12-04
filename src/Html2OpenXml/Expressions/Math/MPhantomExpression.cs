@@ -10,7 +10,7 @@ namespace HtmlToOpenXml.Expressions.Math;
 /// <summary>
 /// Invisible content <c>mphantom</c>.
 /// </summary>
-sealed class PhantomExpression(IElement node) : MathNodeExpression
+sealed class MPhantomExpression(IElement node) : MathNodeExpression
 {
     public override IEnumerable<OpenXmlElement> Build(IHtmlNodeContext context)
     {

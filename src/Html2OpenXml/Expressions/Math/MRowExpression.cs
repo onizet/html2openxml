@@ -8,9 +8,9 @@ using DocumentFormat.OpenXml;
 namespace HtmlToOpenXml.Expressions.Math;
 
 /// <summary>
-/// Group of expressions <c>mrow</c> or <c>mphantom</c>.
+/// Group of expressions <c>mrow</c>.
 /// </summary>
-sealed class GroupExpression(IElement node) : MathNodeExpression
+sealed class MRowExpression(IElement node) : MathNodeExpression
 {
     public override IEnumerable<OpenXmlElement> Build (IHtmlNodeContext context)
     {

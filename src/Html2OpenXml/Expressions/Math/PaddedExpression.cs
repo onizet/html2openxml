@@ -28,7 +28,7 @@ sealed class PaddedExpression(IElement node) : MathNodeExpression
 
         // If 'width' starts with '+' (e.g., width="+0.5em"), we will add the difference to the right side
         var width = node.GetAttribute("width")?.Trim();
-        if (!string.IsNullOrEmpty(width) && width[0] == '+')
+        if (width?.StartsWith('+') == true)
         {
             var rightSpace = SpaceExpression.ConvertMathSpaceToUnicode(width);
             if (!string.IsNullOrEmpty(rightSpace))

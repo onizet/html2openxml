@@ -33,6 +33,22 @@ static class OpenXmlExtensions
         return null;
     }
 
+    public static void MergeStyles(this RunProperties runStyledProperties, RunProperties targetRunProperties)
+    {
+        var knownTags = new HashSet<string>();
+        foreach (var prop in targetRunProperties)
+        {
+            knownTags.Add(prop.LocalName);
+        }
+
+        // inherit only properties that are not already defined
+        foreach (var prop in runStyledProperties)
+        {
+            if (!knownTags.Contains(prop.LocalName))
+                targetRunProperties.AddChild(prop.CloneNode(true));
+        }
+    }
+
     /// <summary>
     /// Determines whether the specified page size represents a landscape orientation.
     /// </summary>

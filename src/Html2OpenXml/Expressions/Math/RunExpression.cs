@@ -43,9 +43,8 @@ sealed class RunExpression(IElement node,
 
         if (node.HasAttributes())
         {
-            var localStyle = new StyledGroupExpression(node);
-            localStyle.ComposeStyles();
-            localStyle.CascadeStyles(run);
+            var styleProvider = new MathStyleProvider(node);
+            styleProvider.CascadeStyles(run);
         }
 
         return [run];

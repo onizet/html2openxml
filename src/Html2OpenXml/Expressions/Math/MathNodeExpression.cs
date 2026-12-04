@@ -54,11 +54,7 @@ abstract class MathNodeExpression
                         if (remaining.Count > 0)
                         {
                             nary.Base.Append(remaining[0]);
-
-                            // if the nary stands inside <mstyle>, ensure to apply any promoted style
-                            context.CascadeStyles(element);
                             runs.Add(element);
-
                             runs.AddRange(remaining.Skip(1));
                             return runs;
                         }
@@ -70,7 +66,6 @@ abstract class MathNodeExpression
                     }));
                 }
 
-                context.CascadeStyles(element);
                 runs.Add(element);
             }
         }
@@ -84,11 +79,7 @@ abstract class MathNodeExpression
         var expression = MathNodeFactory.Create(childNode);
         if (expression == null) return runs;
 
-        foreach (var element in expression.Build(context).ToList())
-        {
-            context.CascadeStyles(element);
-            runs.Add(element);
-        }
+        runs.AddRange(expression.Build(context));
 
         return runs;
     }

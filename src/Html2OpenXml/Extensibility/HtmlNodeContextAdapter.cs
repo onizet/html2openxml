@@ -23,9 +23,6 @@ sealed class HtmlNodeContextAdapter(ParsingContext parsingContext) : IHtmlNodeCo
     IHtmlNodeContext IHtmlNodeContext.CreateChild()
         => new HtmlNodeContextAdapter(parsingContext.CreateChild(null, isStyleScoped: true));
 
-    internal IHtmlNodeContext CreateChild(IStyleProvider styleProvider)
-        => new HtmlNodeContextAdapter(parsingContext.CreateChild(styleProvider));
-
     long IHtmlNodeContext.GetAvailableContentWidthInEmus()
         => parsingContext.GetAvailableContentWidth().ValueInEmus;
 

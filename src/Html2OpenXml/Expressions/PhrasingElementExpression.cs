@@ -56,19 +56,7 @@ class PhrasingElementExpression(IHtmlElement node, OpenXmlLeafElement? styleProp
             return;
 
         run.RunProperties ??= new();
-
-        var knownTags = new HashSet<string>();
-        foreach (var prop in run.RunProperties)
-        {
-            knownTags.Add(prop.LocalName);
-        }
-
-        // inherit only properties that are not already defined
-        foreach (var prop in runProperties)
-        {
-            if (!knownTags.Contains(prop.LocalName))
-                run.RunProperties.AddChild(prop.CloneNode(true));
-        }
+        runProperties.MergeStyles(run.RunProperties);
     }
 
     /// <summary>
