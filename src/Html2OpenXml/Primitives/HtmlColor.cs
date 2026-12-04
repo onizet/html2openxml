@@ -37,15 +37,16 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     /// Try to parse a value (RGB(A) or HSL(A), hexadecimal, or named color) to its RGB representation.
     /// </summary>
     /// <param name="span">The color to parse.</param>
+    /// <param name="supportHexaLegacy">True to support parsing of hexa digits without '#' prefix.</param>
     /// <returns>Returns <see cref="HtmlColor.Empty"/> if parsing failed.</returns>
-    public static HtmlColor Parse(ReadOnlySpan<char> span)
+    public static HtmlColor Parse(ReadOnlySpan<char> span, bool supportHexaLegacy = false)
     {
         span = span.Trim();
         if (span.Length < 3)
             return Empty;
 
         // Is it in hexa?
-        if (IsHexColor(span))
+        if (IsHexColor(span, supportHexaLegacy))
         {
             return ParseHexa(span[0] == '#'? span.Slice(1) : span);
         }
@@ -344,7 +345,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     /// MathML accepts legacy hexa colour such as 'FF0000' (without the hex prefix),
     /// which is very common with generated editor.
     /// </summary>
-    private static bool IsHexColor(ReadOnlySpan<char> span)
+    private static bool IsHexColor(ReadOnlySpan<char> span, bool supportHexaLegacy)
     {
         if (span[0] == '#')
         {
@@ -354,7 +355,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
             }
             span = span.Slice(1);
         }
-        else if (!(span.Length is 3 or 6))
+        else if (!supportHexaLegacy || !(span.Length is 3 or 6))
         {
             return false;
         }
