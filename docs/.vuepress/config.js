@@ -20,7 +20,7 @@ export default defineUserConfig({
     navbar: ['/',
       { text: 'API Reference', link: '/guide/api',
         prefix: 'guide/',
-        children: ['api', 'composition', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl']
+        children: ['api', 'composition', 'transformers', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl']
       },
       { text: 'LLM Docs Friendly', link: '/llmdoc' },
       { text: 'NuGet', link: 'https://www.nuget.org/packages/HtmlToOpenXml', ariaLabel: 'NuGet', target: '_blank' }
@@ -30,7 +30,7 @@ export default defineUserConfig({
       {
         text: 'API Reference',
         prefix: 'guide/',
-        children: ['quickstart', 'api', 'composition', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl', 'extensibility'],
+        children: ['quickstart', 'api', 'composition', 'transformers', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl', 'extensibility'],
       },
       {
         text: 'LLM Docs Friendly', link: 'llmdoc'

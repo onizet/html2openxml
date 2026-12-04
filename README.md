@@ -12,6 +12,7 @@ document template, and custom resource resolution.
 
 - HTML → DOCX conversion
 - Word template integration
+- Variable replacement and document transformers
 - Portrait and landscape page sections
 - Headers and footers
 - Tables with RowSpan and ColSpan support
@@ -64,28 +65,29 @@ await converter.ParseBody(html);
 
 ### Guides & Tutorials
 
-* [Getting Started Guide](https://onizet.github.io/html2openxml/guide/quickstart.md)
-* [LLM Guidance](https://onizet.github.io/html2openxml/llmdoc.md)
+- [Getting Started Guide](https://onizet.github.io/html2openxml/guide/quickstart.md)
+- [LLM Guidance](https://onizet.github.io/html2openxml/llmdoc.md)
 
 ### API Reference
 
-* [API Contract](https://onizet.github.io/html2openxml/guide/api.md)
+- [API Contract](https://onizet.github.io/html2openxml/guide/api.md)
 
 ### Technical Deep Dive
 
-* [Numbering List](https://onizet.github.io/html2openxml/guide/numbering.md)
-* [Advanced Table Structures (Row/ColSpan, ColGroup)](https://onizet.github.io/html2openxml/guide/tables.md)
-* [Image Processing](https://onizet.github.io/html2openxml/guide/images.md)
-* [CSS Stylesheet support](https://onizet.github.io/html2openxml/guide/styling.html#note-on-external-css)
-* [Performance notes and memory allocations](https://onizet.github.io/html2openxml/appendix/performance.md)
+- [Variable Replacement](https://onizet.github.io/html2openxml/guide/transformers.md)
+- [Numbering List](https://onizet.github.io/html2openxml/guide/numbering.md)
+- [Advanced Table Structures (Row/ColSpan, ColGroup)](https://onizet.github.io/html2openxml/guide/tables.md)
+- [Image Processing](https://onizet.github.io/html2openxml/guide/images.md)
+- [CSS Stylesheet support](https://onizet.github.io/html2openxml/guide/styling.html#note-on-external-css)
+- [Performance notes and memory allocations](https://onizet.github.io/html2openxml/appendix/performance.md)
 
 ## How to implement or debug features
 
 My reference bibles cover both OpenXml and HTML:
 
-* [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML)
-* [W3Schools](https://www.w3schools.com/html/default.asp)
-* [OpenXml MSDN](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing?view=openxml-3.0.1)
+- [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML)
+- [W3Schools](https://www.w3schools.com/html/default.asp)
+- [OpenXml MSDN](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing?view=openxml-3.0.1)
 
 Open MS Word or Apple Pages and design your expected output. Save as a DOCX file, then rename as a ZIP. Extract the content and inspect those files:
 `document.xml`, `numbering.xml` (for list) and `styles.xml`.
