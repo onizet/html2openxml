@@ -224,4 +224,32 @@ public class MathTests : HtmlConverterTestBase
         Assert.That(mainPart.Document!.Body!.Descendants<mth.Paragraph>().Count(), Is.EqualTo(1));
         AssertThatOpenXmlDocumentIsValid();
     }
+
+    [Test(Description = "Inline math expression separated from the preceding run by a whitespace")]
+    public async Task DisplayInline_CreatesMathRun()
+    {
+        const string html = """
+            Einstein says: <math>
+                <mi>E</mi>
+                <mo>=</mo>
+                <mi>m</mi>
+                <msup>
+                    <mi>c</mi>
+                    <mn>2</mn>
+                </msup>
+            </math>
+            """;
+
+        await converter.ParseBody(html);
+
+        Assert.That(mainPart.Document!.Body!.Descendants<Paragraph>().Count(), Is.EqualTo(1));
+        Assert.That(mainPart.Document!.Body!.Descendants<mth.Paragraph>().Count(), Is.Zero);
+        var paragraph = mainPart.Document!.Body!.GetFirstChild<Paragraph>()!;
+        var run = paragraph.GetFirstChild<Run>();
+        Assert.That(run, Is.Not.Null);
+        Assert.That(run.InnerText, Is.EqualTo("Einstein says: "));
+        Assert.That(run.NextSibling(), Is.TypeOf<mth.OfficeMath>());
+
+        AssertThatOpenXmlDocumentIsValid();
+    }
 }

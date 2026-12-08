@@ -45,7 +45,7 @@ static class WhitespacePolicy
             TagNames.Ins, TagNames.Kbd, TagNames.Mark, TagNames.NoBr, TagNames.Q,
             TagNames.Rp, TagNames.Rt, TagNames.S, TagNames.Samp, TagNames.Small, TagNames.Span,
             TagNames.Strike, TagNames.Strong, TagNames.Sub, TagNames.Sup, TagNames.Time,
-            TagNames.Tt, TagNames.U, TagNames.Var,
+            TagNames.Tt, TagNames.U, TagNames.Var, TagNames.Math,
             TagNames.Body // not a real phrasing but standalone text are parent to it
         };
 
