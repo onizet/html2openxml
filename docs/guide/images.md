@@ -118,6 +118,7 @@ await converter.ParseBody(@"<img src='https://www.gstatic.com/webp/gallery/1.web
 * **`alt` attribute** The value provided in the alt attribute serves as a tooltip on hover and is crucial for screen readers, fulfilling accessibility requirements.
 
 * **Dimensions:** Specify `width` and `height` attributes in pixels (`px`) or percentages (`%`). The converter respects the aspect ratio if only one attribute is provided. If no dimension attributes are present, the library attempts auto-detection.
+But the converted image is guaranteed to not overflow the current page width.
 
 * **Captions/Legends:** Use the `<figure>` and `<figcaption>` HTML tags to include a legend that appears above or below the image in Word.
 
