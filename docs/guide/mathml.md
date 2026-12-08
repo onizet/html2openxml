@@ -14,12 +14,21 @@ Unlike image-based approaches, equations are exported as real Microsoft Word equ
 
 ```html
 <math display="block">
-  <mfrac>
-    <mi>a</mi>
-    <mi>b</mi>
-  </mfrac>
+<mrow>
+  <munderover>
+    <mo>∑</mo>
+    <mi>i</mi>
+    <mi>n</mi>
+</munderover>
+</mrow>
+<msup>
+    <mi>i</mi>
+    <mn>2</mn>
+</msup>
 </math>
 ```
+
+[Math Sample](images/omml.png)
 
 ### Result
 
@@ -69,13 +78,18 @@ Inline equations are inserted into the current paragraph.
 <p>
   Einstein's equation:
   <math>
+    <mi>E</mi>
+    <mo>=</mo>
+    <mi>m</mi>
     <msup>
-      <mi>E</mi>
+      <mi>c</mi>
       <mn>2</mn>
     </msup>
   </math>
 </p>
 ```
+
+[Inline Math Run](images/inline-omml.png)
 
 ### Block Equations
 
