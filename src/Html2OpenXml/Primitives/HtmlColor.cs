@@ -37,16 +37,16 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
     /// Try to parse a value (RGB(A) or HSL(A), hexadecimal, or named color) to its RGB representation.
     /// </summary>
     /// <param name="span">The color to parse.</param>
-    /// <param name="supportHexaLegacy">True to support parsing of hexa digits without '#' prefix.</param>
+    /// <param name="allowLegacyHex">True to support parsing of hexa digits without '#' prefix.</param>
     /// <returns>Returns <see cref="HtmlColor.Empty"/> if parsing failed.</returns>
-    public static HtmlColor Parse(ReadOnlySpan<char> span, bool supportHexaLegacy = false)
+    public static HtmlColor Parse(ReadOnlySpan<char> span, bool allowLegacyHex = false)
     {
         span = span.Trim();
         if (span.Length < 3)
             return Empty;
 
         // Is it in hexa?
-        if (IsHexColor(span, supportHexaLegacy))
+        if (IsHexColor(span, allowLegacyHex))
         {
             return ParseHexa(span[0] == '#'? span.Slice(1) : span);
         }
@@ -92,7 +92,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
         }
         else if (span.Length == 4)
         {
-            // #f008 --> #FF0000 with alpha 88
+            // #f008 --> #FF0000 with alpha 53% (digits are expanded)
             ReadOnlySpan<char> rSpan = [span[0], span[0]];
             ReadOnlySpan<char> gSpan = [span[1], span[1]];
             ReadOnlySpan<char> bSpan = [span[2], span[2]];

@@ -23,13 +23,13 @@ sealed class MathStyleProvider : IStyleProvider
 
         var colorValue = styleAttributes.GetColor("color");
         if (colorValue.IsEmpty)
-            colorValue = HtmlColor.Parse(node.GetAttribute("color") ?? node.GetAttribute("mathcolor"), supportHexaLegacy: true);
+            colorValue = HtmlColor.Parse(node.GetAttribute("color") ?? node.GetAttribute("mathcolor"), allowLegacyHex: true);
         if (!colorValue.IsEmpty)
             runProperties.Color = new Color { Val = colorValue.ToHexString() };
 
         var bgcolor = styleAttributes.GetColor("background-color");
         if (bgcolor.IsEmpty)
-            bgcolor = HtmlColor.Parse(node.GetAttribute("background") ?? node.GetAttribute("mathbackground"), supportHexaLegacy: true);
+            bgcolor = HtmlColor.Parse(node.GetAttribute("background") ?? node.GetAttribute("mathbackground"), allowLegacyHex: true);
         if (!bgcolor.IsEmpty)
         {
             runProperties.Shading = new Shading {

@@ -25,7 +25,7 @@ namespace HtmlToOpenXml.Tests.Primitives
         [TestCase("hsl(0, 200%, 150%)", 255, 255, 255, 1, Description = "Percentage not respected that should be maxed out")]
         public void ParseHtmlColor_ShouldSucceed(string htmlColor, byte red, byte green, byte blue, double alpha)
         {
-            var color = HtmlColor.Parse(htmlColor.AsSpan(), supportHexaLegacy: true);
+            var color = HtmlColor.Parse(htmlColor.AsSpan(), allowLegacyHex: true);
 
             using (Assert.EnterMultipleScope())
             {
