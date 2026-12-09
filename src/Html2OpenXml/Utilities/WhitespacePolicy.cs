@@ -2,7 +2,7 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root fo full license information
  */
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
 using System.Collections.Frozen;
 #endif
 using System.Diagnostics.CodeAnalysis;
@@ -49,7 +49,7 @@ static class WhitespacePolicy
             TagNames.Body // not a real phrasing but standalone text are parent to it
         };
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return sets.ToFrozenSet(StringComparer.InvariantCultureIgnoreCase);
 #else
         return sets;

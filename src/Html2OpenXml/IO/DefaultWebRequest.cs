@@ -3,7 +3,7 @@
  * Please see the LICENSE file in the project root fo full license information
  */
 using System.Net;
-#if !NET5_0_OR_GREATER
+#if !NET8_0_OR_GREATER
 using System.Net.Http;
 #endif
 

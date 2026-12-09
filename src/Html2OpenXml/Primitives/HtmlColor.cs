@@ -336,7 +336,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
         return string.Format("A: {0:#0.##} R: {1:#0##} G: {2:#0##} B: {3:#0##}", A, R, G, B);
     }
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
     private static readonly System.Buffers.SearchValues<char> normalizedColourChars =
         System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
 #endif
@@ -361,7 +361,7 @@ readonly partial struct HtmlColor : IEquatable<HtmlColor>
         }
 
         // assert this contains only whitelisted characters
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return span.IndexOfAnyExcept(normalizedColourChars) < 0;
 #else
         foreach (char c in span)

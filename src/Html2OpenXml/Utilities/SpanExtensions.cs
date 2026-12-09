@@ -19,7 +19,7 @@ static partial class SpanExtensions
     [System.Diagnostics.DebuggerHidden]
     public static bool TryParseByte(this ReadOnlySpan<char> span, NumberStyles style, out byte value)
     {
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return byte.TryParse(span, style, CultureInfo.InvariantCulture, out value);
 #else
         return byte.TryParse(span.ToString(), style, CultureInfo.InvariantCulture, out value);
@@ -35,7 +35,7 @@ static partial class SpanExtensions
     {
         const NumberStyles numberStyles = NumberStyles.Integer | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return double.TryParse(span, numberStyles, CultureInfo.InvariantCulture, out value);
 #else
         return double.TryParse(span.ToString(), numberStyles, CultureInfo.InvariantCulture, out value);

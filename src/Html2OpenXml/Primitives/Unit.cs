@@ -141,6 +141,14 @@ readonly struct Unit
     }
 
     /// <summary>
+    /// Gets the value expressed in Twips unit.
+    /// </summary>
+    public long ValueInTwips
+    {
+        get { return (long) ((double)ValueInEmus / 635); }
+    }
+
+    /// <summary>
     /// Gets the value expressed in Pixel unit.
     /// </summary>
     public int ValueInPx

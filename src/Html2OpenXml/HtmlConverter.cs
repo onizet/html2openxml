@@ -490,7 +490,7 @@ public class HtmlConverter
         if (!imageUris.Any())
             return;
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         await Parallel.ForEachAsync(imageUris,
 #else
         await imageUris.ForEachAsync(

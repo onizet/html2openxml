@@ -152,7 +152,7 @@ readonly record struct DataUri(string MimeType, string? Charset = null, byte[]? 
         if (value.Length < 4)
             return [];
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         int decodedLength = (value.Length * 3 + 3) / 4;
         if (value[^1] == '=')
         {
@@ -188,7 +188,7 @@ readonly record struct DataUri(string MimeType, string? Charset = null, byte[]? 
         if (value.IsEmpty)
             return [];
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         byte[] buffer = GC.AllocateUninitializedArray<byte>(value.Length);
 #else
         byte[] buffer = new byte[value.Length];
@@ -199,7 +199,7 @@ readonly record struct DataUri(string MimeType, string? Charset = null, byte[]? 
         {
             if (value[i] == '%' && i + 2 < value.Length &&
                 byte.TryParse(
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
                     value.Slice(i + 1, 2),
 #else
                     value.Slice(i + 1, 2).ToString(),
