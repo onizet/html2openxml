@@ -28,7 +28,7 @@ Unlike image-based approaches, equations are exported as real Microsoft Word equ
 </math>
 ```
 
-[Math Sample](../images/omml.png)
+![Math Sample](/images/omml.png)
 
 ### Result
 
@@ -89,7 +89,7 @@ Inline equations are inserted into the current paragraph.
 </p>
 ```
 
-[Inline Math Run](../images/inline-omml.png)
+![Inline Math Run](/images/inline-omml.png)
 
 ### Block Equations
 
