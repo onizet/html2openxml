@@ -1,13 +1,12 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 using a = DocumentFormat.OpenXml.Drawing;
 using pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using wp = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace HtmlToOpenXml.Expressions;
 
@@ -109,12 +108,12 @@ abstract class ImageExpressionBase(AngleSharp.Dom.IElement node)  : HtmlDomExpre
             {
                 foreach (Drawing d in part)
                 {
-                    wp.DocProperties? docProperties = null;
+                    a.Wordprocessing.DocProperties? docProperties = null;
                     pic.NonVisualPictureProperties? nvPr = null;
 
                     if (d.Anchor != null)
                     {
-                        docProperties = d.Anchor.GetFirstChild<wp.DocProperties>();
+                        docProperties = d.Anchor.GetFirstChild<a.Wordprocessing.DocProperties>();
                         nvPr = d.Anchor.GetFirstChild<a.Graphic>()?.GraphicData?.GetFirstChild<pic.Picture>()?.GetFirstChild<pic.NonVisualPictureProperties>();
                     }
                     else if (d.Inline != null)

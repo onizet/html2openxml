@@ -1,13 +1,13 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
-namespace HtmlToOpenXml.Expressions;
+namespace HtmlToOpenXml.Expressions.Table;
 
 /// <summary>
 /// Process the parsing of a <c>td</c> or <c>th</c> element which represent a cell in a table row.
@@ -36,7 +36,7 @@ sealed class TableCellExpression(IHtmlTableCellElement node) : TableElementExpre
 
         // Word requires at least one paragraph in a cell and disallow the last element as a Table
         // (OpenXmlValidator does not catch this error)
-        if (!childElements.Any(c => c is Paragraph) || childElements.Last() is Table)
+        if (!childElements.Any(c => c is Paragraph) || childElements.Last() is wp.Table)
         {
             childElements = childElements.Append(new Paragraph());
         }

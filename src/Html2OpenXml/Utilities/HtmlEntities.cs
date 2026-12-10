@@ -113,7 +113,7 @@ static class HtmlEntities
         entity = entity.Slice(start, entity.Length - 1 - start);
 
         return uint.TryParse(
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
             entity,
 #else
             entity.ToString(),

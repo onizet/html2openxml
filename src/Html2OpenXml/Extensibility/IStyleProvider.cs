@@ -1,15 +1,15 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml;
 
-namespace HtmlToOpenXml.Expressions;
+namespace HtmlToOpenXml;
 
 /// <summary>
-/// Represents the base definition of the processor of an HTML tag.
+/// Defines a mechanism to cascade style properties onto generated OpenXml elements.
 /// </summary>
-abstract class HtmlElementExpression : HtmlDomExpression
+interface IStyleProvider
 {
     /// <summary>
     /// Apply the style properties on the provided element.

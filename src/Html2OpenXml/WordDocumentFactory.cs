@@ -1,7 +1,8 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
+using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -30,6 +31,8 @@ namespace HtmlToOpenXml;
 /// </example>
 public static class WordDocumentFactory
 {
+    const string SectionBoundaryMarker = nameof(SectionBoundaryMarker);
+
     /// <summary>
     /// Create a new Word document on the specified stream and configures its page settings.
     /// 
@@ -116,6 +119,42 @@ public static class WordDocumentFactory
     }
 
     /// <summary>
+    /// Creates a section configured for multi-column layout and marks the current document
+    /// section as continuous so that the column layout automatically ends when the generated section finishes.
+    /// </summary>
+    internal static (Paragraph, SectionProperties) CreateMultiColumnSection(MainDocumentPart mainPart, short columnCount = 1, long? columnGap = null)
+    {
+        var currentSection = GetOrCreateSectionProperties(mainPart);
+
+        // end the preceding section before entering the column layout
+        var startBoundary = new Paragraph(
+            new ParagraphProperties(
+                currentSection.CloneNode(true),
+                new DivId { Val = SectionBoundaryMarker }
+            )
+        );
+
+        // ensure the following section starts continously
+        var sectionType = currentSection.GetFirstChild<SectionType>();
+        if (sectionType is null)
+            currentSection.AddChild(sectionType = new SectionType());
+        sectionType.Val = SectionMarkValues.Continuous;
+
+        // configure the multi-column section
+        var endSection = (SectionProperties) currentSection.CloneNode(true);
+        var cols = endSection.GetOrAddFirstChild<Columns>();
+        cols.ColumnCount = Min(columnCount, (short) 12);
+        cols.EqualWidth = true;
+
+        if (columnGap is >= 0)
+        {
+            cols.Space = columnGap.Value.ToString("d", CultureInfo.InvariantCulture);
+        }
+
+        return (startBoundary, endSection);
+    }
+
+    /// <summary>
     /// Inserts a page break immediately after the specified element.
     /// </summary>
     /// <param name="converter">The converter owning the target document.</param>
@@ -144,6 +183,38 @@ public static class WordDocumentFactory
         }
 
         return mainPart;
+    }
+
+    /// <summary>
+    /// Merges synthetic section-boundary paragraphs into preceding paragraphs
+    /// when possible, removing their temporary markers.
+    /// </summary>
+    internal static void NormalizeSectionBoundaries(IList<OpenXmlElement> elements)
+    {
+        for (int i = elements.Count - 1; i >= 0; i--)
+        {
+            if (elements[i] is not Paragraph paragraph ||
+                paragraph.ParagraphProperties?.DivId?.Val != SectionBoundaryMarker)
+                continue;
+
+            // Remove the temporary marker.
+            paragraph.ParagraphProperties.DivId.Remove();
+
+            if (i == 0 ||
+                elements[i - 1] is not Paragraph previous ||
+                previous.ParagraphProperties?.SectionProperties is not null)
+                continue;
+
+            var section = paragraph.ParagraphProperties.SectionProperties;
+            if (section is null)
+                continue;
+
+            previous.ParagraphProperties ??= new();
+            section.Remove(); // detach from its parent
+            previous.ParagraphProperties.SectionProperties = section;
+
+            elements.RemoveAt(i);
+        }
     }
 
     /// <summary>
@@ -185,9 +256,9 @@ public static class WordDocumentFactory
             pageSize,
             new PageMargin() {
                 Top = 1440, Right = (UInt32Value) 1440U, Bottom = 1440, Left = (UInt32Value) 1440U,
-                Header = (UInt32Value) 720U, Footer = (UInt32Value) 720U, Gutter = (UInt32Value) 0U
+                Header = (UInt32Value) 708U, Footer = (UInt32Value) 708U, Gutter = (UInt32Value) 0U
             },
-            new Columns() { Space = "720" },
+            new Columns() { Space = "708" },
             new DocGrid() { LinePitch = 360 }
         );
     }
@@ -214,7 +285,7 @@ public static class WordDocumentFactory
         return paperSize switch {
             PaperSize.A6 => (5953, 8391),
             PaperSize.A5 => (8391, 11906),
-            PaperSize.A4 => (11906, 16838),
+            PaperSize.A4 => (11906, 16838),//1440 / 708 h/f
             PaperSize.A3 => (16838, 23811),
 
             PaperSize.B6 => (7087, 9978),

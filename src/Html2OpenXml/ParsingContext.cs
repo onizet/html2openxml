@@ -1,11 +1,10 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using HtmlToOpenXml.Expressions;
 
 namespace HtmlToOpenXml;
 
@@ -25,7 +24,7 @@ sealed class ParsingContext(HtmlConverter converter, OpenXmlPartContainer hostin
 
     public IO.IImageLoader ImageLoader { get; } = imageLoader;
 
-    private HtmlElementExpression? parentExpression;
+    private IStyleProvider? parentStyleProvider;
     private ParsingContext? parentContext;
     private Dictionary<string, object?> propertyBag = [];
 
@@ -37,25 +36,26 @@ sealed class ParsingContext(HtmlConverter converter, OpenXmlPartContainer hostin
 
     public void CascadeStyles(OpenXmlElement element)
     {
-        parentExpression?.CascadeStyles(element);
+        parentStyleProvider?.CascadeStyles(element);
         parentContext?.CascadeStyles(element);
     }
 
     /// <summary>
-    /// Creates a new, nested parsing context (a child scope) by capturing the current global state. 
+    /// Creates a new, nested parsing context (a child scope) by capturing the current global state.
     /// This allows the parser to process the contained expression while maintaining a clear path for subsequent state restoration.
     /// </summary>
-    /// <param name="expression">The expression owning this child context.</param>
+    /// <param name="styleProvider">An optional provider that applies styles to the elements generated within this child context.
+    /// This is typically the expression that owns the child context.</param>
     /// <param name="isStyleScoped">
-    /// If <see langword="true"/>, this element begins a style boundary. Styles encountered here 
+    /// If <see langword="true"/>, this element begins a style boundary. Styles encountered here
     /// are contained and will not propagate context changes upwards to parent nodes.
     /// This is typically used when parsing complex blocks like tables or figures.
     /// </param>
-    public ParsingContext CreateChild(HtmlElementExpression expression, bool isStyleScoped = false)
+    public ParsingContext CreateChild(IStyleProvider? styleProvider, bool isStyleScoped = false)
     {
         return new ParsingContext(Converter, HostingPart, ImageLoader) {
             propertyBag = propertyBag,
-            parentExpression = expression,
+            parentStyleProvider = styleProvider,
             parentContext = isStyleScoped ? null :this,
             PreserveLinebreaks = PreserveLinebreaks,
             CollapseWhitespaces = CollapseWhitespaces

@@ -1,30 +1,18 @@
 ---
 lang: en-US
 title: Page Layout
-description: Guide for advanced page layout.
+description: Control page breaks, orientation, paper size, and multi-column layouts in Word documents.
 ---
 
-To manage the visual flow and chapter structure of your generated Word document, use these CSS-like page layout attributes to control breaks and orientation.
-
-## Page Break
-
-Page breaks are controlled via the `page-break-before` or `page-break-after` attributes, which accept the value **always**.
-These directional controls apply to various block elements (`p`, `div`, `pre`, `span`) or the document body.
-
-```html
-<div style="page-break-after:always">
-    Lorem ipsum dolor sit amet,
-    consectetur adipiscing elit.
-</div>
-
-Duis dictum leo quis ipsum tempor nec ultrices sapien elementum.
-```
-
----
+HtmlToOpenXml provides several ways to control the layout and flow of generated Word documents. You can insert page breaks, change page orientation and paper size, or arrange content into multiple columns using C# methods or CSS-like properties.
 
 ## Page Breaks
 
-Page breaks can be inserted in the current flow of the Body.
+Page breaks allow you to start content on a new page, making them useful for separating chapters, appendices, or other document sections.
+
+### Programmatic Page Breaks
+
+Insert a page break at the current position in the document:
 
 ```csharp
 converter.AddPageBreak();
@@ -32,27 +20,94 @@ converter.AddPageBreak();
 
 ### HTML-Driven Page Breaks
 
-Page breaks can also be controlled directly from HTML using standard CSS properties:
+Page breaks can also be controlled directly from HTML using the `page-break-before` and `page-break-after` CSS properties.
+
+To start an element on a new page:
 
 ```html
 <div style="page-break-before: always">
-    Appendix A
+  Appendix A
 </div>
 ```
+
+To insert a page break after an element:
 
 ```html
 <div style="page-break-after: always">
-    End of chapter
+  End of chapter
 </div>
 ```
 
-These properties are supported on common block elements such as:
+Both properties accept the value `always` and are supported on common HTML elements, including `div`, `p`, `pre`, `span`, `body`, and HTML5 semantic elements such as `section`, `article`, `header`, and `footer`.
 
-- `div`
-- `p`
-- `pre`
-- `span`
-- `body`
+---
+
+## Multi-Column Layout
+
+Multi-column layouts allow content to flow across two or more columns, similar to newspapers, newsletters, or magazine articles.
+
+HtmlToOpenXml supports the following CSS properties:
+
+- `column-count`: Specifies the number of columns.
+- `column-gap`: Defines the spacing between columns.
+- `break-before: column`: Starts content in the next column.
+
+### Creating Columns
+
+Use `column-count` to divide content into multiple columns:
+
+```html
+<div style="column-count: 2">
+  <p>Content in the first column...</p>
+  <p>Additional content flows automatically into the next column.</p>
+</div>
+```
+
+The content flows naturally between columns according to Word's layout engine.
+
+### Adjusting Column Spacing
+
+Use `column-gap` to control the spacing between columns:
+
+```html
+<div style="column-count: 3; column-gap: 1cm">
+  <p>First paragraph...</p>
+  <p>Second paragraph...</p>
+  <p>Third paragraph...</p>
+</div>
+```
+
+The `column-gap` property accepts CSS length values.
+
+### Inserting Column Breaks
+
+To explicitly start content in the next column, use `break-before: column`:
+
+```html
+<div style="column-count: 2">
+  <p>Content in the first column.</p>
+
+  <p style="break-before: column">
+    Content starts in the second column.
+  </p>
+</div>
+```
+
+This is useful when you want precise control over where a new column begins rather than relying on automatic content flow.
+
+> **Note:** Unlike page breaks, which start a new page, column breaks move content to the next column within a multi-column layout. Column breaks are intended for use with `column-count`.
+
+### Limitations
+
+Unlike CSS multi-column layouts in web browsers, Word implements columns at the document section level.
+
+Consequently:
+
+- **Nested columns are not supported.** A multi-column layout cannot contain another independent multi-column layout.
+- Column layouts apply to the document's main body.
+- Column distribution and pagination are handled by Word and may vary depending on content and page dimensions.
+
+For predictable results, use separate, non-nested elements when switching between column layouts.
 
 ---
 
@@ -64,27 +119,26 @@ Typical scenarios include:
 
 - Wide tables
 - Financial statements
-- Large diagrams
-- Charts
+- Large diagrams and charts
 - Technical appendices
 
-### Add a Landscape Page
+### Adding a Landscape Page
 
 ```csharp
 converter.AddPage(PageOrientation.Landscape);
 ```
 
-### Add a Portrait Page
+### Adding a Portrait Page
 
 ```csharp
 converter.AddPage(PageOrientation.Portrait);
 ```
 
-A new page is always created, even when the requested orientation already matches the current page orientation.
+A new page is always created, even when the requested orientation matches the current page orientation.
 
-### Specify a Paper Size
+### Specifying a Paper Size
 
-When creating a new page, a paper size can also be specified:
+When creating a new page, you can also specify its paper size:
 
 ```csharp
 converter.AddPage(
@@ -92,19 +146,19 @@ converter.AddPage(
     PaperSize.A3);
 ```
 
-#### Supported Paper Sizes
+### Supported Paper Sizes
+
+The following paper sizes are available:
 
 ```csharp
 PaperSize.A3
 PaperSize.A4
 PaperSize.A5
 PaperSize.A6
-
 PaperSize.B3
 PaperSize.B4
 PaperSize.B5
 PaperSize.B6
-
 PaperSize.Letter
 PaperSize.Legal
 ```
@@ -113,12 +167,13 @@ PaperSize.Legal
 
 ## Creating a New Document
 
-`WordDocumentFactory.Create()` can initialize a document using a specific paper size and orientation.
+`WordDocumentFactory.Create()` allows you to initialize a document with a specific paper size and orientation.
 
 ### A4 Portrait
 
 ```csharp
-using var document = WordDocumentFactory.Create(stream,
+using var document = WordDocumentFactory.Create(
+    stream,
     PageOrientation.Portrait,
     PaperSize.A4);
 ```
@@ -126,9 +181,8 @@ using var document = WordDocumentFactory.Create(stream,
 ### Letter Landscape
 
 ```csharp
-using var document = WordDocumentFactory.Create(stream,
+using var document = WordDocumentFactory.Create(
+    stream,
     PageOrientation.Landscape,
     PaperSize.Letter);
 ```
-
----

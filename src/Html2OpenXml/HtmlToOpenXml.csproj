@@ -9,6 +9,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>HtmlToOpenXml</PackageId>
     <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/onizet/html2openxml/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <PackageProjectUrl>https://onizet.github.io/html2openxml/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>office;openxml;html;html5;anglesharp</PackageTags>
@@ -29,8 +30,8 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net5.0'))">
-    <DefineConstants>$(DefineConstants);NET5_0_OR_GREATER</DefineConstants>
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+    <DefineConstants>$(DefineConstants);NET8_0_OR_GREATER</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))">
     <DefineConstants>$(DefineConstants);NET9_0_OR_GREATER</DefineConstants>
@@ -64,5 +65,11 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
- 
+
+  <ItemGroup>
+    <Using Include="System.Math" Static="True" />
+    <Using Include="DocumentFormat.OpenXml.Math" Alias="mth" />
+    <Using Include="DocumentFormat.OpenXml.Wordprocessing" Alias="wp" />
+</ItemGroup>
+
 </Project>

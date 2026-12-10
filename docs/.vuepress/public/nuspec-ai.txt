@@ -1,4 +1,4 @@
-#NuSpec.AI/v2 HtmlToOpenXml 4.3.0
+#NuSpec.AI/v2 HtmlToOpenXml 4.4.0
 #desc Convert simple or advanced HTML into OpenXML Word content while reusing existing document styles, numbering, and templates.
 #tfm netstandard2.0;net462;net8.0;net10.0
 #dep AngleSharp|1.10.4|0;DocumentFormat.OpenXml|3.5.1|0;System.ValueTuple|4.6.2|0
@@ -34,7 +34,7 @@
  .m ParseFooter:Task(HtmlFragment fragment, HeaderFooterValues? footerType = null, CancellationToken cancellationToken = null) "Parse some HTML and append the generated content into a Word footer."
  .m ParseFooter:Task(string html, HeaderFooterValues? footerType = null, CancellationToken cancellationToken = null) "Parse some HTML and append the generated content into a Word footer. Typical uses include legal disclaimers, contact information, page numbering, copyright notices, and other recurring content displayed at the bottom of each page."
  .m ParseBody:Task(HtmlFragment fragment, CancellationToken cancellationToken = null) "Parses some Html and appends the generated content to the document body."
- .m ParseBody:Task(string html, CancellationToken cancellationToken = null) "Parses some Html and appends the generated content to the document body. This is the recommended method for most scenarios. Page Break can be inserted using the CSS properties page-break-before and page-break-after with the value "always". Useful for reports, invoices, contracts, and other multi-page business documents. Page Orientation can be changed through the non-standard page-orientation attribute (supported values: portrait and landscape). This is useful for wide tables, reports and other content that benefits from a landscape layout. Currently, the attribute is supported on the body element and applies to the main document."
+ .m ParseBody:Task(string html, CancellationToken cancellationToken = null) "Parses some Html and appends the generated content to the document body. This is the recommended method for most scenarios. Page Break can be inserted using the CSS properties page-break-before and page-break-after with the value "always". Useful for reports, invoices, contracts, and other multi-page business documents."
  .m RefreshStyles:void() "Reloads the style cache from the current Word document (HtmlToOpenXml.WordDocumentStyle). Call this method if styles are added after the HtmlConverter instance has been created."
  .p AcronymPosition:AcronymPosition "Defines the location where to add the acronym or abbreviation explanation tag. Defaults to the end of the page (HtmlToOpenXml.AcronymPosition.PageEnd)."
  .p SupportsAnchorLinks:bool "Defines whether internal anchor hyperlinks are converted to Word bookmarks. Anchor links target another location within the document, such as #_top or a bookmark reference (#bookmarkReference). Bookmarks can be created automatically from HTML anchors or explicitly using the data-bookmark attribute. When data-bookmark is present, the library uses this target name to jump to an existing structural element in the destination DOCX file rather than creating a new anchor. <h1 data-bookmark="chapter1">Introduction</h1> Anchor links are enabled by default. If the target cannot be resolved in the current Word document, the content will be rendered as a simple text."
@@ -56,9 +56,12 @@
  .p InnerHtml:string "Gets or sets the inner HTML (excluding the current element) of the element."
  .p OuterHtml:string "Gets or sets the outer HTML (including the current element) of the element."
 @i IHtmlNodeContext "Provides access to document-level services and state during the interpretation of an HTML node. This interface intentionally exposes only the information required by custom node processors and shoud not be considered a complete representation of the parser state."
- .p MainPart:MainDocumentPart "The mainDocumentPart where converted content will be inserted."
- .p DocumentStyle:WordDocumentStyle "Gets the style translator used for the current conversion."
+ .p MainPart:MainDocumentPart "Gets the main document part of the Word document being generated."
+ .p DocumentStyle:WordDocumentStyle "Gets the document style services used for the current conversion."
  .m CascadeStyles:void(OpenXmlElement element) "Applies all styles currently inherited from the surrounding HTML context to the specified OpenXml element. Custom node processors can use this method to ensure that generated OpenXml elements participate in the same style inheritance rules as elements produced by the built-in HtmlToOpenXml processors."
+ .m CreateChild:IHtmlNodeContext() "Creates a new isolated child context by capturing the current global state. Styles encountered here are contained and will not propagate context changes upwards to parent nodes."
+ .m GetAvailableContentWidthInEmus:long() "Gets the maximum width for the content, expressed in EMUs unit."
+ .m GetAvailableContentHeightInEmus:long() "Gets the maximum height for the content, expressed in EMUs unit."
 @i IHtmlNodeProcessor "Provides a custom interpretation for one or more HTML nodes. Implementations can extend or override the default HtmlToOpenXml processing pipeline by translating specific HTML nodes into OpenXml elements. Node processors are evaluated before the built-in tag handlers. If a processor declares that it can handle a node, the default HtmlToOpenXml implementation is bypassed for that node."
  .m CanProcess:bool(INode node) "Determines whether this processor should interpret the specified node."
  .m Interpret:IEnumerable<OpenXmlElement>(IHtmlNodeContext context, INode node) "Converts the specified HTML node into OpenXml elements."
@@ -94,6 +97,13 @@
 @c StyleEventArgs [entity] "Provides information about a style requested during conversion that could not be found in the Word document. The HtmlToOpenXml.WordDocumentStyle.StyleMissing event uses these arguments to indicate which style should be dynamically provisioned and which OpenXml style type is expected."
  .p Name:string "Gets the identifier of the missing style. Use this value when creating and registering the style."
  .p Type:StyleValues "Gets the OpenXml style type expected by the converter, such as paragraph, table or character."
+@c VariableTransformer "Replace template variables enclosed in double curly braces."
+ .ctor (IEnumerable<KeyValuePair<string, object?>> variables) "Initializes a new instance of the HtmlToOpenXml.VariableTransformer class using the specified variables."
+ .ctor (params (string Name, object? Value)[] variables) "Initializes a new instance of the HtmlToOpenXml.VariableTransformer class using the specified variables."
+ .p Mode:VariableTransformerMode "Gets or sets the locations where variables should be replaced."
+ .m TransformAsync:Task(IDocument document, CancellationToken cancellationToken)
+@e VariableTransformerMode "Specifies where variables should be expanded."
+ .ev Content=1,Attributes=2,All=3
 @c WordDocumentFactory [factory] "Provides helper methods for creating Word documents configured for use with HtmlToOpenXml.HtmlConverter. This factory simplifies the creation of new DOCX documents by configuring the required OpenXML package structure, document parts, and page settings. The generated documents can be used directly with HtmlToOpenXml.HtmlConverter to convert HTML content into WordProcessingML."
  .m Create:WordprocessingDocument(Stream stream, PageOrientation orientation = Portrait, PaperSize paperSize = A4) "Create a new Word document on the specified stream and configures its page settings. The created document contains the minimum required OpenXML structure, including a main document part and an empty body. The returned document can be passed directly to HtmlToOpenXml.HtmlConverter or further customised using the Open XML SDK."
  .m AddPage:void(this HtmlConverter converter, PageOrientation orientation, PaperSize paperSize = A4) "Starts a new page in the document using the specified paper size and orientation. The new page is created as a separate Word section, allowing the page size and orientation to differ from the surrounding content."

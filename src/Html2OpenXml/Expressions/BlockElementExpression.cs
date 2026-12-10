@@ -1,10 +1,11 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace HtmlToOpenXml.Expressions;
@@ -15,6 +16,7 @@ namespace HtmlToOpenXml.Expressions;
 /// </summary>
 class BlockElementExpression: PhrasingElementExpression
 {
+    const string InColumnLayoutContextKey = "inside-column-layout";
     // 100% A4 page width expressed in Pct
     internal const string FullPageWidthPct = "5000";
     private readonly OpenXmlLeafElement[]? defaultStyleProperties;
@@ -35,11 +37,43 @@ class BlockElementExpression: PhrasingElementExpression
         defaultStyleProperties = styleProperty;
     }
 
-
     /// <inheritdoc/>
     public override IEnumerable<OpenXmlElement> Interpret (ParsingContext context)
     {
-        var childElements = base.Interpret(context);
+        SectionProperties? multiColumnSection = null;
+        var childElements = new List<OpenXmlElement>();
+
+        // OpenXml do not support nested column-count. If this happen, we just ignore.
+        // This property bag capture whether an active column count exists.
+        // Feature restricted to body, not header/footer.
+        if (context.HostingPart is MainDocumentPart &&
+            context.Properties<bool?>(InColumnLayoutContextKey) != true &&
+            styleAttributes["column-count"].TryParseByte(NumberStyles.Integer, out var columnCount) &&
+            columnCount > 1)
+        {
+            var gap = styleAttributes.GetUnit("column-gap");
+
+            var (startBoundary, endSection) = WordDocumentFactory.CreateMultiColumnSection(context.MainPart,
+                columnCount, gap.IsFixed? gap.ValueInTwips : null);
+
+            childElements.Add(startBoundary);
+            multiColumnSection = endSection;
+
+            context.Properties(InColumnLayoutContextKey, true);
+        }
+
+        childElements.AddRange(base.Interpret(context));
+
+        if (multiColumnSection != null)
+        {
+            // ensure this section ends with a paragraph which will hold the multi-column section properties
+            if (childElements.LastOrDefault() is not Paragraph paragraph)
+                childElements.Add(paragraph = new Paragraph());
+
+            paragraph.ParagraphProperties ??= new();
+            paragraph.ParagraphProperties.SectionProperties = multiColumnSection;
+            context.Properties(InColumnLayoutContextKey, false);
+        }
 
         var bookmarkTarget = node.GetAttribute("data-bookmark");
         if (bookmarkTarget is not null)
@@ -84,8 +118,8 @@ class BlockElementExpression: PhrasingElementExpression
         ParsingContext context, IEnumerable<AngleSharp.Dom.INode> childNodes)
     {
         return ComposeChildren(context, childNodes, paraProperties,
-            prefixRuns: CreatePageBreakBeforeRuns(),
-            suffixRuns: CreatePageBreakAfterRuns());
+            prefixRuns: CreateBreakBeforeRuns(context),
+            suffixRuns: CreateBreakAfterRuns(context));
     }
 
     public override void CascadeStyles(OpenXmlElement element)
@@ -111,7 +145,7 @@ class BlockElementExpression: PhrasingElementExpression
                     paragraph.ParagraphProperties.AddChild(prop.CloneNode(true));
             }
         }
-        else if (tableProperties != null && element is Table table)
+        else if (tableProperties != null && element is wp.Table table)
         {
             var props = table.GetFirstChild<TableProperties>();
             if (props is null)
@@ -217,7 +251,7 @@ class BlockElementExpression: PhrasingElementExpression
         if (textIndent.IsValid)
         {
             indentation ??= new Indentation();
-            indentation.FirstLine = Math.Max(0, textIndent.ValueInDxa).ToString(CultureInfo.InvariantCulture);
+            indentation.FirstLine = System.Math.Max(0, textIndent.ValueInDxa).ToString(CultureInfo.InvariantCulture);
             paraProperties.Indentation = indentation;
         }
 
@@ -248,7 +282,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.spacingbetweenlines.line?view=openxml-3.0.1
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Auto,
-                    Line = Math.Round(lineHeight.Value * 240).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.Value * 240).ToString(CultureInfo.InvariantCulture)
                 };
             }
             else if (lineHeight.Metric == UnitMetric.Percent)
@@ -257,7 +291,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // let's rely this to "auto" behaviour
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Auto,
-                    Line = Math.Round(lineHeight.Value / 100 * 240).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.Value / 100 * 240).ToString(CultureInfo.InvariantCulture)
                 };
             }
             else
@@ -265,7 +299,7 @@ class BlockElementExpression: PhrasingElementExpression
                 // twentieths of a point
                 paraProperties.SpacingBetweenLines = new() {
                     LineRule = LineSpacingRuleValues.Exact,
-                    Line = Math.Round(lineHeight.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture)
+                    Line = System.Math.Round(lineHeight.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture)
                 };
             }
         }
@@ -303,12 +337,12 @@ class BlockElementExpression: PhrasingElementExpression
             foreach (var element in expression.Interpret(context))
             {
                 context.CascadeStyles(element);
-                if (element is Run || element is Hyperlink)
+                if (element is Run || element is Hyperlink || element is mth.OfficeMath)
                 {
                     runs.Add(element);
                     continue;
                 }
-                else if (element is Table && previousElement is Table)
+                else if (element is wp.Table && previousElement is wp.Table)
                 {
                     // Word merges adjacent tables if no pargraph separates them
                     flowElements.Add(new Paragraph());
@@ -362,7 +396,7 @@ class BlockElementExpression: PhrasingElementExpression
     /// <summary>
     /// Group all the paragraph inside a framed table.
     /// </summary>
-    protected Table CreateFrame(IEnumerable<OpenXmlElement> childElements)
+    protected wp.Table CreateFrame(IEnumerable<OpenXmlElement> childElements)
     {
         List<OpenXmlElement> childrens = childElements.ToList();
         if (childrens.LastOrDefault() is not Paragraph)
@@ -370,7 +404,7 @@ class BlockElementExpression: PhrasingElementExpression
 
         TableCell cell;
         TableProperties tableProperties;
-        Table framedTable = new(
+        wp.Table framedTable = new(
             tableProperties = new TableProperties {
                 TableWidth = new() {
                     Type = TableWidthUnitValues.Pct,
@@ -425,24 +459,30 @@ class BlockElementExpression: PhrasingElementExpression
         return bookmarkRef.Value;
     }
 
-    private IEnumerable<OpenXmlElement> CreatePageBreakBeforeRuns()
+    private IEnumerable<OpenXmlElement> CreateBreakBeforeRuns(ParsingContext context)
     {
-        if (!styleAttributes.RequiresPageBreakBefore())
-            yield break;
+        if (styleAttributes.RequiresPageBreakBefore())
+        {
+            yield return new Run(
+                new Break() { Type = BreakValues.Page });
 
-        yield return new Run(
-            new Break() { Type = BreakValues.Page });
-
-        yield return new Run(
-            new LastRenderedPageBreak());
+            yield return new Run(
+                new LastRenderedPageBreak());
+        }
+        else if (context.Properties<bool?>(InColumnLayoutContextKey) == true
+            && styleAttributes.RequiresColumnBreakBefore())
+        {
+            yield return new Run(
+                new Break() { Type = BreakValues.Column });
+        }
     }
 
-    private IEnumerable<OpenXmlElement> CreatePageBreakAfterRuns()
+    private IEnumerable<OpenXmlElement> CreateBreakAfterRuns(ParsingContext _)
     {
-        if (!styleAttributes.RequiresPageBreakAfter())
-            yield break;
-
-        yield return new Run(
+        if (styleAttributes.RequiresPageBreakAfter())
+        {
+            yield return new Run(
                 new Break() { Type = BreakValues.Page });
+        }
     }
 }

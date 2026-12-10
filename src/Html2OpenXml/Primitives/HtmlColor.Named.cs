@@ -2,13 +2,13 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root fo full license information
  */
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
 using System.Collections.Frozen;
 #endif
 
 namespace HtmlToOpenXml;
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
 using NamedColorDictionary = FrozenDictionary<string, HtmlColor>;
 #else
 using NamedColorDictionary = Dictionary<string, HtmlColor>;
@@ -184,7 +184,7 @@ partial struct HtmlColor
             { "transparent", FromArgb(0, 0, 0, 0) }
         };
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return colors.ToFrozenDictionary();
 #else
         return colors;

@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
@@ -27,7 +27,7 @@ sealed class PreElementExpression(IHtmlElement node) : BlockElementExpression(no
             return childElements;
 
         TableCell cell;
-        Table preTable = new(
+        wp.Table preTable = new(
             new TableProperties {
                 TableStyle = context.DocumentStyle.GetTableStyle(context.DocumentStyle.DefaultStyles.PreTableStyle),
                 TableWidth = new() { Type = TableWidthUnitValues.Auto, Width = "0" } // 100%

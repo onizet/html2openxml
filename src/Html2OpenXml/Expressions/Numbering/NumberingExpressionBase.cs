@@ -2,7 +2,7 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root fo full license information
  */
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
 using System.Collections.Frozen;
 #endif
 using AngleSharp.Html.Dom;
@@ -319,7 +319,7 @@ abstract class NumberingExpressionBase(IHtmlElement node) : BlockElementExpressi
             knownAbstractNums.Add(listName, abstractNum);
         }
 
-#if NET5_0_OR_GREATER
+#if NET8_0_OR_GREATER
         return knownAbstractNums.ToFrozenDictionary();
 #else
         return knownAbstractNums;

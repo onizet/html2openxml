@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Html.Dom;
@@ -23,7 +23,7 @@ sealed class FontElementExpression(IHtmlElement node) : PhrasingElementExpressio
                 && fontSize.IsFixed)
             {
                 runProperties.FontSize = new() { 
-                    Val = Math.Round(fontSize.ValueInPoint * 2).ToString(CultureInfo.InvariantCulture) };
+                    Val = System.Math.Round(fontSize.ValueInPoint * 2).ToString(CultureInfo.InvariantCulture) };
             }
         }
 

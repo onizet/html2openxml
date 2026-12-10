@@ -9,7 +9,11 @@ namespace HtmlToOpenXml.Tests.Primitives
     public class ColorTests
     {
         [TestCase("#F00", 255, 0, 0, 1d)]
+        [TestCase("F00", 255, 0, 0, 1d)]
         [TestCase("#00FFFF", 0, 255, 255, 1d)]
+        [TestCase("00FFFF", 0, 255, 255, 1d)]
+        [TestCase("#090a", 0, 153, 0, 0.67d)]
+        [TestCase("#009900aa", 0, 153, 0, 0.67d)]
         [TestCase("red", 255, 0, 0, 1d)]
         [TestCase("rgb(106,  90, 205)", 106, 90, 205, 1d)]
         [TestCase("rgba(106, 90, 205, 0.6)", 106, 90, 205, 0.6d)]
@@ -21,7 +25,7 @@ namespace HtmlToOpenXml.Tests.Primitives
         [TestCase("hsl(0, 200%, 150%)", 255, 255, 255, 1, Description = "Percentage not respected that should be maxed out")]
         public void ParseHtmlColor_ShouldSucceed(string htmlColor, byte red, byte green, byte blue, double alpha)
         {
-            var color = HtmlColor.Parse(htmlColor.AsSpan());
+            var color = HtmlColor.Parse(htmlColor.AsSpan(), allowLegacyHex: true);
 
             using (Assert.EnterMultipleScope())
             {
@@ -29,7 +33,7 @@ namespace HtmlToOpenXml.Tests.Primitives
                 Assert.That(color.R, Is.EqualTo(red));
                 Assert.That(color.B, Is.EqualTo(blue));
                 Assert.That(color.G, Is.EqualTo(green));
-                Assert.That(color.A, Is.EqualTo(alpha));
+                Assert.That(Math.Round(color.A, 2), Is.EqualTo(alpha));
             }
         }
 

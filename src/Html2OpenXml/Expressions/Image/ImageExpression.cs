@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
@@ -12,7 +12,7 @@ using HtmlToOpenXml.IO;
 
 using a = DocumentFormat.OpenXml.Drawing;
 using pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using wp = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using awp = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace HtmlToOpenXml.Expressions;
 
@@ -65,11 +65,11 @@ class ImageExpression(IHtmlImageElement node) : ImageExpressionBase(node)
 
         var (imageObjId, drawingObjId) = IncrementDrawingObjId(context);
         var img = new Drawing(
-            new wp.Inline(
-                new wp.Extent() { Cx = widthInEmus, Cy = heightInEmus },
-                new wp.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
-                new wp.DocProperties() { Id = drawingObjId, Name = "Picture " + imageObjId, Description = string.Empty },
-                new wp.NonVisualGraphicFrameDrawingProperties
+            new awp.Inline(
+                new awp.Extent() { Cx = widthInEmus, Cy = heightInEmus },
+                new awp.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
+                new awp.DocProperties() { Id = drawingObjId, Name = "Picture " + imageObjId, Description = string.Empty },
+                new awp.NonVisualGraphicFrameDrawingProperties
                 {
                     GraphicFrameLocks = new a.GraphicFrameLocks() { NoChangeAspect = true }
                 },
@@ -167,7 +167,7 @@ class ImageExpression(IHtmlImageElement node) : ImageExpressionBase(node)
             double scale = (double) maxContentWidth.ValueInEmus / widthInEmus;
 
             widthInEmus = maxContentWidth.ValueInEmus;
-            heightInEmus = (long) Math.Round(heightInEmus * scale);
+            heightInEmus = (long) Round(heightInEmus * scale);
         }
 
         return (widthInEmus, heightInEmus);
