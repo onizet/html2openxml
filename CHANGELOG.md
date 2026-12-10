@@ -2,9 +2,9 @@
 
 ## 4.4.0
 
-- VariableTransformer for HTML templating
-- MathML Core support
-- Multi-column section support through the CSS attribute `column-count`.
+- Add VariableTransformer for HTML templating
+- Add MathML Core support
+- Add Multi-column section support through the CSS attribute `column-count`.
 
 ## 4.3.0
 
