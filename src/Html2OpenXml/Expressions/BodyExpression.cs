@@ -26,6 +26,8 @@ sealed class BodyExpression(IHtmlElement node, ParagraphStyleId? defaultStyle)
 
         var elements = base.Interpret(context).ToList();
 
+        WordDocumentFactory.NormalizeSectionBoundaries(elements);
+
         if (shouldRegisterTopBookmark && elements.Count > 0)
         {
             var body = context.MainPart.Document!.Body!;

@@ -5,6 +5,7 @@
 using System.Globalization;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace HtmlToOpenXml.Expressions;
@@ -15,6 +16,7 @@ namespace HtmlToOpenXml.Expressions;
 /// </summary>
 class BlockElementExpression: PhrasingElementExpression
 {
+    const string InColumnLayoutContextKey = "inside-column-layout";
     // 100% A4 page width expressed in Pct
     internal const string FullPageWidthPct = "5000";
     private readonly OpenXmlLeafElement[]? defaultStyleProperties;
@@ -35,11 +37,43 @@ class BlockElementExpression: PhrasingElementExpression
         defaultStyleProperties = styleProperty;
     }
 
-
     /// <inheritdoc/>
     public override IEnumerable<OpenXmlElement> Interpret (ParsingContext context)
     {
-        var childElements = base.Interpret(context);
+        SectionProperties? multiColumnSection = null;
+        var childElements = new List<OpenXmlElement>();
+
+        // OpenXml do not support nested column-count. If this happen, we just ignore.
+        // This property bag capture whether an active column count exists.
+        // Feature restricted to body, not header/footer.
+        if (context.HostingPart is MainDocumentPart &&
+            context.Properties<bool?>(InColumnLayoutContextKey) != true &&
+            styleAttributes["column-count"].TryParseByte(NumberStyles.Integer, out var columnCount) &&
+            columnCount > 1)
+        {
+            var gap = styleAttributes.GetUnit("column-gap");
+
+            var (startBoundary, endSection) = WordDocumentFactory.CreateMultiColumnSection(context.MainPart,
+                columnCount, gap.IsFixed? gap.ValueInTwips : null);
+
+            childElements.Add(startBoundary);
+            multiColumnSection = endSection;
+
+            context.Properties(InColumnLayoutContextKey, true);
+        }
+
+        childElements.AddRange(base.Interpret(context));
+
+        if (multiColumnSection != null)
+        {
+            // ensure this section ends with a paragraph which will hold the multi-column section properties
+            if (childElements.LastOrDefault() is not Paragraph paragraph)
+                childElements.Add(paragraph = new Paragraph());
+
+            paragraph.ParagraphProperties ??= new();
+            paragraph.ParagraphProperties.SectionProperties = multiColumnSection;
+            context.Properties(InColumnLayoutContextKey, false);
+        }
 
         var bookmarkTarget = node.GetAttribute("data-bookmark");
         if (bookmarkTarget is not null)
@@ -84,8 +118,8 @@ class BlockElementExpression: PhrasingElementExpression
         ParsingContext context, IEnumerable<AngleSharp.Dom.INode> childNodes)
     {
         return ComposeChildren(context, childNodes, paraProperties,
-            prefixRuns: CreatePageBreakBeforeRuns(),
-            suffixRuns: CreatePageBreakAfterRuns());
+            prefixRuns: CreateBreakBeforeRuns(context),
+            suffixRuns: CreateBreakAfterRuns(context));
     }
 
     public override void CascadeStyles(OpenXmlElement element)
@@ -425,24 +459,30 @@ class BlockElementExpression: PhrasingElementExpression
         return bookmarkRef.Value;
     }
 
-    private IEnumerable<OpenXmlElement> CreatePageBreakBeforeRuns()
+    private IEnumerable<OpenXmlElement> CreateBreakBeforeRuns(ParsingContext context)
     {
-        if (!styleAttributes.RequiresPageBreakBefore())
-            yield break;
+        if (styleAttributes.RequiresPageBreakBefore())
+        {
+            yield return new Run(
+                new Break() { Type = BreakValues.Page });
 
-        yield return new Run(
-            new Break() { Type = BreakValues.Page });
-
-        yield return new Run(
-            new LastRenderedPageBreak());
+            yield return new Run(
+                new LastRenderedPageBreak());
+        }
+        else if (context.Properties<bool?>(InColumnLayoutContextKey) == true
+            && styleAttributes.RequiresColumnBreakBefore())
+        {
+            yield return new Run(
+                new Break() { Type = BreakValues.Column });
+        }
     }
 
-    private IEnumerable<OpenXmlElement> CreatePageBreakAfterRuns()
+    private IEnumerable<OpenXmlElement> CreateBreakAfterRuns(ParsingContext _)
     {
-        if (!styleAttributes.RequiresPageBreakAfter())
-            yield break;
-
-        yield return new Run(
+        if (styleAttributes.RequiresPageBreakAfter())
+        {
+            yield return new Run(
                 new Break() { Type = BreakValues.Page });
+        }
     }
 }

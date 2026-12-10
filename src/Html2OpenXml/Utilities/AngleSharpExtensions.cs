@@ -174,4 +174,14 @@ static class AngleSharpExtensions
         return styleAttributes["break-after"].Is("page") ||
             styleAttributes["page-break-after"].Is("always");
     }
+
+    public static bool RequiresColumnBreakBefore(this HtmlAttributeCollection styleAttributes)
+    {
+        return styleAttributes["break-before"].Is("column");
+    }
+
+    public static bool RequiresColumnBreakAfter(this HtmlAttributeCollection styleAttributes)
+    {
+        return styleAttributes["break-after"].Is("column");
+    }
 }
