@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.0
+
+- VariableTransformer for HTML templating
+- MathML Core support
+- Multi-column section support through the CSS attribute `column-count`.
+
 ## 4.3.0
 
 - New `WordDocumentFactory.Create(orientation, paperSize)` helper.
