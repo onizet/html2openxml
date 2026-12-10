@@ -9,6 +9,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>HtmlToOpenXml</PackageId>
     <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/onizet/html2openxml/blob/master/CHANGELOG.md</PackageReleaseNotes>
     <PackageProjectUrl>https://onizet.github.io/html2openxml/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>office;openxml;html;html5;anglesharp</PackageTags>
