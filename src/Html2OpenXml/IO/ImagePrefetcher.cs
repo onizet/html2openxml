@@ -282,19 +282,31 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
             ipart = hostingPart.AddImagePart(type, relationshipId);
         }
 
-        Size originalSize;
-        using (var outputStream = ipart.GetStream(FileMode.Create))
+        try
         {
-            writeImage(outputStream);
-            outputStream.Seek(0L, SeekOrigin.Begin);
-            originalSize = GetImageSize(outputStream);
-        }
+            Size originalSize;
+            using (var outputStream = ipart.GetStream(FileMode.Create))
+            {
+                writeImage(outputStream);
+                outputStream.Seek(0L, SeekOrigin.Begin);
+                originalSize = GetImageSize(outputStream);
+            }
 
-        string partId = hostingPart.GetIdOfPart(ipart);
-        return new HtmlImageInfo(partId)
+            string partId = hostingPart.GetIdOfPart(ipart);
+            return new HtmlImageInfo(partId) {
+                TypeInfo = type,
+                Size = originalSize
+            };
+        }
+        catch
         {
-            TypeInfo = type,
-            Size = originalSize
-        };
+            lock (lockObject)
+            {
+                // revoke this imagePart as we failed to persist its binary content
+                hostingPart.DeletePart(ipart);
+            }
+
+            throw;
+        }
     }
 }
