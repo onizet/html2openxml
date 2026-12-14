@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Runtime.CompilerServices;
 using System.Diagnostics.CodeAnalysis;
@@ -79,7 +79,7 @@ static class AngleSharpExtensions
     }
 
     /// <summary>
-    /// Aggresively try to parse an URL.
+    /// Aggressively try to parse an URL.
     /// </summary>
     /// <remarks>Inline data in <see cref="IO.DataUri"/> would returns <see langword="false"/>.</remarks>
     public static bool TryParseUrl(string? uriString, UriKind uriKind,

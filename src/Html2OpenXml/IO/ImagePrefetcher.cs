@@ -1,22 +1,26 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Collections.Concurrent;
 using DocumentFormat.OpenXml.Packaging;
+using HtmlToOpenXml.Telemetry;
 
 namespace HtmlToOpenXml.IO;
 
 interface IImageLoader
 {
     /// <summary>
-    /// Download the remote or local image located at the specified url.
+    /// Processes an HTML image according to the configured image processing mode.
     /// </summary>
-    Task<HtmlImageInfo?> Download(string imageUri, CancellationToken cancellationToken);
+    /// <returns>The image metadata, or <see langword="null"/> if the image cannot be processed.</returns>
+    Task<HtmlImageInfo?> Download(
+        AngleSharp.Html.Dom.IHtmlImageElement element,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Download and provison the metadata of a requested image.
+/// Retrieves, embeds, or links images and provides their metadata.
 /// </summary>
 sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
     where T: OpenXmlPartContainer, ISupportedRelationship<ImagePart>
@@ -47,105 +51,178 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
     //
     // Public Functionality
 
-    /// <summary>
-    /// Download the remote or local image located at the specified url.
-    /// </summary>
-    public async Task<HtmlImageInfo?> Download(string imageUri, CancellationToken cancellationToken)
+    /// <inheritdoc/>
+    public async Task<HtmlImageInfo?> Download(AngleSharp.Html.Dom.IHtmlImageElement element, CancellationToken cancellationToken)
     {
-        // Check if image is already cached using thread-safe operation
-        if (prefetchedImages.TryGetValue(imageUri, out var iinfo))
-            return iinfo;
+        string? src = element.GetAttribute("src");
+        if (src == null)
+            return null;
 
-        if (DataUri.IsDataUri(imageUri)) // data inline, encoded in base64
+        // Check if image is already cached using thread-safe operation
+        if (prefetchedImages.TryGetValue(src, out var iinfo))
+            return ReferenceEquals(iinfo, HtmlImageInfo.Failed)? null : iinfo;
+
+        // Bug reported by Erik2014. Inline 64 bit images can be too big and Uri.TryCreate will fail silently with a SizeLimit error.
+        // To circumvent this buffer size, we will work either on the Uri, either on the original src.
+        if (DataUri.IsDataUri(src))
         {
-            iinfo = ReadDataUri(imageUri);
+            iinfo = ReadDataUri(element, src);
+        }
+        // Handle external images based on processing mode
+        else if (processingMode == ImageProcessingMode.EmbedDataUriOnly)
+        {
+            // Skip external images entirely
+            return null;
         }
         else
         {
-            // Handle external images based on processing mode
-            if (processingMode == ImageProcessingMode.EmbedDataUriOnly)
+            if (!AngleSharpExtensions.TryParseUrl(src, UriKind.RelativeOrAbsolute, out var imageUri))
             {
-                // Skip external images entirely
-                return null;
+                ConversionDiagnostics.Report(element,
+                    HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                    HtmlToOpenXmlTelemetry.Outcomes.InvalidData,
+                    "The image source is not a valid URI");
             }
             else if (processingMode == ImageProcessingMode.LinkExternal)
             {
                 // Create external link without downloading
-                iinfo = CreateExternalImageLink(imageUri);
+                iinfo = CreateExternalImageLink(element, imageUri);
             }
             else
             {
                 // Default: Download and embed
-                iinfo = await DownloadRemoteImage(imageUri, cancellationToken).ConfigureAwait(false);
+                iinfo = await DownloadRemoteImage(element, imageUri, cancellationToken).ConfigureAwait(false);
             }
         }
 
         // Add to cache using thread-safe operation
-        if (iinfo != null)
-        {
-            // Double-check pattern to prevent duplicate adds during concurrent access
-            prefetchedImages.TryAdd(imageUri, iinfo);
-        }
+        prefetchedImages.TryAdd(src, iinfo ?? HtmlImageInfo.Failed);
 
         return iinfo;
     }
 
     /// <summary>
-    /// Download the image and try to find its format type.
+    /// Download the image and try to guess its format type.
     /// </summary>
-    private async Task<HtmlImageInfo?> DownloadRemoteImage(string src, CancellationToken cancellationToken)
+    private async Task<HtmlImageInfo?> DownloadRemoteImage(AngleSharp.Dom.IElement element, Uri imageUri, CancellationToken cancellationToken)
     {
-        Uri imageUri = new(src, UriKind.RelativeOrAbsolute);
         if (imageUri.IsAbsoluteUri && !resourceLoader.SupportsProtocol(imageUri.Scheme))
-            return null;
-
-        using var response = await resourceLoader.FetchAsync(imageUri, cancellationToken).ConfigureAwait(false);
-        if (response?.Content == null || !response.Content.CanRead)
-            return null;
-
-        // For requested url with no filename, we need to read the media mime type if provided
-        response.Headers.TryGetValue("Content-Type", out var mime);
-        if (!TryInspectMimeType(mime, out PartTypeInfo type)
-            && !TryGuessTypeFromUri(imageUri, out type)
-            && !TryGuessTypeFromStream(response.Content, out type)
-            )
         {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ResourceUnavailable,
+                "The image URI scheme is not supported by the resource loader");
+
             return null;
         }
 
-        return SaveImageAssert(type, response.Content.CopyTo);
+        Resource? response;
+        try
+        {
+            response = await resourceLoader.FetchAsync(imageUri, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exc) when (exc is not OperationCanceledException)
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ResourceUnavailable,
+                "The image resource could not be retrieved", exc);
+
+            throw;
+        }
+
+        using (response)
+        {
+            if (response?.Content == null || !response.Content.CanRead)
+            {
+                ConversionDiagnostics.Report(element,
+                    HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                    HtmlToOpenXmlTelemetry.Outcomes.ResourceUnavailable,
+                    "The image resource is unavailable or cannot be read");
+
+                return null;
+            }
+
+            // For requested url with no filename, we need to read the media mime type if provided
+            response.Headers.TryGetValue("Content-Type", out var mime);
+
+            if (!TryInspectMimeType(mime, out PartTypeInfo type)
+                && !TryGuessTypeFromUri(imageUri, out type)
+                && !TryGuessTypeFromStream(response.Content, out type))
+            {
+                ConversionDiagnostics.Report(element,
+                    HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                    HtmlToOpenXmlTelemetry.Outcomes.UnsupportedFormat,
+                    "The image format could not be determined");
+
+                return null;
+            }
+
+            try
+            {
+                return SaveImageAssert(type, response.Content.CopyTo);
+            }
+            catch (Exception exc) when (exc is not OperationCanceledException)
+            {
+                ConversionDiagnostics.Report(element,
+                    HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                    HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
+                    "The image could not be embedded in the document", exc);
+
+                throw;
+            }
+        }
     }
 
     /// <summary>
     /// Create an external relationship to an image without downloading it.
     /// </summary>
-    private HtmlImageInfo? CreateExternalImageLink(string src)
+    private HtmlImageInfo? CreateExternalImageLink(AngleSharp.Dom.IElement element, Uri imageUri)
     {
-        Uri imageUri = new(src, UriKind.RelativeOrAbsolute);
-
         // Resolve relative URIs if possible (only for DefaultWebRequest which has BaseImageUrl)
         if (!imageUri.IsAbsoluteUri && resourceLoader is DefaultWebRequest defaultWebRequest
             && defaultWebRequest.BaseImageUrl != null)
         {
-            string url1 = defaultWebRequest.BaseImageUrl.AbsoluteUri.TrimEnd('/', '\\');
-            string path = src.TrimStart('/', '\\');
-            imageUri = new Uri(string.Format("{0}/{1}", url1, path), UriKind.Absolute);
+            /* With baseUri= "https://example.com/reports/"
+              "/images/logo.png" -> https://example.com/images/logo.png
+              "./images/logo.png" -> https://example.com/reports/image/logo.png
+             */
+            imageUri = new Uri(defaultWebRequest.BaseImageUrl, imageUri);
         }
 
         // Only create external links for absolute URIs with supported protocols
         if (!imageUri.IsAbsoluteUri || !resourceLoader.SupportsProtocol(imageUri.Scheme))
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ResourceUnavailable,
+                "The image URI cannot be resolved or its scheme is unsupported");
+
             return null;
+        }
 
         // Generate a unique GUID-based relationship ID for the external relationship
-        string relationshipId = "imgext_" + Guid.NewGuid().ToString("N");
+        string relationshipId = $"imgext_{Guid.NewGuid():N}";
 
         // Create external relationship
-        lock (lockObject)
+        try
         {
-            hostingPart.AddExternalRelationship(
-                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
-                imageUri,
-                relationshipId);
+            lock (lockObject)
+            {
+                hostingPart.AddExternalRelationship(
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+                    imageUri,
+                    relationshipId);
+            }
+        }
+        catch (Exception exc) when (exc is not OperationCanceledException)
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
+                "The external image relationship could not be created", exc);
+
+            throw;
         }
 
         // Return image info with external flag set
@@ -160,16 +237,40 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
     /// <summary>
     /// Parse the Data inline image.
     /// </summary>
-    private HtmlImageInfo? ReadDataUri(string src)
+    private HtmlImageInfo? ReadDataUri(AngleSharp.Dom.IElement element, string src)
     {
-        if (DataUri.TryCreateImage(src, out var dataUri)
-            && dataUri.Data != null
-            && TryInspectMimeType(dataUri.MimeType, out PartTypeInfo type))
+        if (!DataUri.TryCreateImage(src, out var dataUri) || dataUri.Data is null)
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.InvalidData,
+                "The image data URI is malformed or cannot be decoded");
+
+            return null;
+        }
+        if (!TryInspectMimeType(dataUri.MimeType, out PartTypeInfo type))
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.UnsupportedFormat,
+                $"The image MIME type {dataUri.MimeType} is not supported");
+
+            return null;
+        }
+
+        try
         {
             return SaveImageAssert(type, stream => stream.Write(dataUri.Data, 0, dataUri.Data.Length));
         }
+        catch (Exception exc) when (exc is not OperationCanceledException)
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
+                "The image could not be embedded in the document", exc);
 
-        return null;
+            throw;
+        }
     }
 
     private HtmlImageInfo SaveImageAssert(PartTypeInfo type, Action<Stream> writeImage)

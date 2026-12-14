@@ -27,22 +27,7 @@ class ImageExpression(IHtmlImageElement node) : ImageExpressionBase(node)
 
     protected override Drawing? CreateDrawing(ParsingContext context)
     {
-        string? src = imgNode.GetAttribute("src");
-
-        if (src == null)
-            return null;
-
-        // Bug reported by Erik2014. Inline 64 bit images can be too big and Uri.TryCreate will fail silently with a SizeLimit error.
-        // To circumvent this buffer size, we will work either on the Uri, either on the original src.
-        var isDataUri = DataUri.IsDataUri(src);
-        if (!isDataUri &&
-            !AngleSharpExtensions.TryParseUrl(src, UriKind.RelativeOrAbsolute, out var _))
-        {
-            return null;
-        }
-
-        string alt = imgNode.Title ?? imgNode.AlternativeText ?? string.Empty;
-        HtmlImageInfo? iinfo = context.ImageLoader.Download(src, CancellationToken.None)
+        HtmlImageInfo? iinfo = context.ImageLoader.Download(imgNode, CancellationToken.None)
             .ConfigureAwait(false).GetAwaiter().GetResult();
 
         if (iinfo == null)
@@ -64,6 +49,8 @@ class ImageExpression(IHtmlImageElement node) : ImageExpressionBase(node)
         }
 
         var (imageObjId, drawingObjId) = IncrementDrawingObjId(context);
+        string alt = imgNode.Title ?? imgNode.AlternativeText ?? string.Empty;
+
         var img = new Drawing(
             new awp.Inline(
                 new awp.Extent() { Cx = widthInEmus, Cy = heightInEmus },
@@ -80,7 +67,7 @@ class ImageExpression(IHtmlImageElement node) : ImageExpressionBase(node)
                             {
                                 NonVisualDrawingProperties = new pic.NonVisualDrawingProperties() {
                                     Id = imageObjId,
-                                    Name = isDataUri ? string.Empty : src,
+                                    Name = $"Picture {drawingObjId}",
                                     Description = alt
                                 },
                                 NonVisualPictureDrawingProperties = new pic.NonVisualPictureDrawingProperties(
