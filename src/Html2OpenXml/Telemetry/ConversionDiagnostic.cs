@@ -25,6 +25,12 @@ public sealed class ConversionDiagnostic
     public string? ElementId { get; set; }
 
     /// <summary>
+    /// Gets the structural path to the element within the HTML document, allowing it to be located
+    /// even without an <c>id</c> attribute.
+    /// </summary>
+    public string? ElementPath { get; set; }
+
+    /// <summary>
     /// Gets the reason for the reported issue.
     /// </summary>
     public required string Outcome { get; init; }

@@ -28,6 +28,7 @@ internal static class ConversionDiagnostics
             Outcome = outcome,
             Message = message,
             ElementId = string.IsNullOrEmpty(element.Id)? null : element.Id,
+            ElementPath = element.GetElementPath(),
             Exception = exception
         });
     }

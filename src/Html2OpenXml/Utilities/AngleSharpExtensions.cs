@@ -152,6 +152,45 @@ static class AngleSharpExtensions
     }
 
     /// <summary>
+    /// Traverses the HTML to compute the path selector to the provided DOM element.
+    /// </summary>
+    public static string GetElementPath(this IElement element)
+    {
+        var segments = new Stack<string>();
+        IElement? current = element;
+        while (current != null)
+        {
+            string segment = current.LocalName;
+
+            // use named ancestor id if provided
+            if (!string.IsNullOrEmpty(current.Id))
+            {
+                segments.Push($"{segment}#{current.Id}");
+                break;
+            }
+
+            // count only the same siblings
+            int position = 1;
+            IElement? sibling = current.PreviousElementSibling;
+            while (sibling != null)
+            {
+                if (sibling.LocalName == current.LocalName)
+                    position++;
+
+                sibling = sibling.PreviousElementSibling;
+            }
+
+            segments.Push(current.ParentElement == null?
+                current.LocalName :
+                $"{current.LocalName}[{position}]");
+
+            current = current.ParentElement;
+        }
+
+        return string.Join(" > ", segments);
+    }
+
+    /// <summary>
     /// Determines whether the layout mode is inline vs block or flex.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
