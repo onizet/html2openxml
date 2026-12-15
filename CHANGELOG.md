@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.5.0
+
+- Add `OfflineWebRequest` to deny any external resource retrieval.
+- Hardening of `DefaultWebRequest`: `AllowLocalFiles`, `MaxResourceSize`, per-request `Timeout`.
+  - **[BREAKING CHANGE]** AllowLocalFiles is disabled by default for security reason. You must opt-it explicitely.
+- Add Telemetry for monitoring image retrieval.
+- Fix the inspection of the mimeType that could save an unrecognized image resource.
+- Fix revoking image part if the persistence of the image binary failed, which avoid leaving orphan `ImagePart`.
+- Stop revealing the URL source in the image metadata name.
+
 ## 4.4.0
 
 - Add VariableTransformer for HTML templating
