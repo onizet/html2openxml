@@ -25,7 +25,7 @@ public class Resource : IDisposable
     /// 
     /// Content-Type is used when the resource type cannot be determined from the URL.
     /// </summary>
-    public IDictionary<string, string> Headers { get; } = new Dictionary<string, string>();
+    public IDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
     /// Gets the resource content stream.

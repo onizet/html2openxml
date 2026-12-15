@@ -121,6 +121,15 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
         {
             response = await resourceLoader.FetchAsync(imageUri, cancellationToken).ConfigureAwait(false);
         }
+        catch (ResourceSizeLimitExceededException exc)
+        {
+            ConversionDiagnostics.Report(element,
+                HtmlToOpenXmlTelemetry.Events.ImageFailed,
+                HtmlToOpenXmlTelemetry.Outcomes.ResourceTooLarge,
+                "The image exceeded the enforced size limit", exc);
+
+            return null;
+        }
         catch (Exception exc) when (exc is not OperationCanceledException)
         {
             ConversionDiagnostics.Report(element,
@@ -169,7 +178,7 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
                     HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
                     "The image could not be embedded in the document", exc);
 
-                throw;
+                return null;
             }
         }
     }
@@ -222,7 +231,7 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
                 HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
                 "The external image relationship could not be created", exc);
 
-            throw;
+            return null;
         }
 
         // Return image info with external flag set
@@ -269,14 +278,14 @@ sealed class ImagePrefetcher<T> : ImagePrefetcherBase, IImageLoader
                 HtmlToOpenXmlTelemetry.Outcomes.ProcessingFailed,
                 "The image could not be embedded in the document", exc);
 
-            throw;
+            return null;
         }
     }
 
     private HtmlImageInfo SaveImageAssert(PartTypeInfo type, Action<Stream> writeImage)
     {
         ImagePart ipart;
-        string relationshipId = "img_" + Guid.NewGuid().ToString("N");
+        string relationshipId = $"img_{Guid.NewGuid():N}";
         lock (lockObject)
         {
             ipart = hostingPart.AddImagePart(type, relationshipId);

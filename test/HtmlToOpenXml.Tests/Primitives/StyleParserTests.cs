@@ -1,3 +1,4 @@
+using HtmlToOpenXml.IO;
 using NUnit.Framework;
 
 namespace HtmlToOpenXml.Tests.Primitives
@@ -81,7 +82,7 @@ namespace HtmlToOpenXml.Tests.Primitives
                 Assert.That(imageUrl.ToString(), Does.StartWith("url("));
                 Assert.That(imageUrl.ToString(), Does.EndWith(")"));
                 var dataUri = imageUrl.Slice(4, imageUrl.Length - 4 - 1).ToString();
-                var success = IO.DataUri.TryCreateImage(dataUri, out var _);
+                var success = DataUri.TryCreateImage(dataUri, out var _);
                 Assert.That(success, Is.True);
             }
         }

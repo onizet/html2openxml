@@ -1,12 +1,12 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using Moq;
 using Moq.Protected;
 using System.Net.Http;
 
-namespace HtmlToOpenXml.Tests;
+namespace HtmlToOpenXml.Tests.IO;
 
 public class MockHttpMessageHandler
 {
@@ -21,9 +21,18 @@ public class MockHttpMessageHandler
             .ReturnsAsync(new HttpResponseMessage());
     }
 
-    public IO.IWebRequest GetWebRequest()
+    public MockHttpMessageHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler)
     {
-        return new IO.DefaultWebRequest(new HttpClient(mockMessageHandler.Object));
+        mockMessageHandler = new Mock<HttpMessageHandler>();
+        mockMessageHandler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns((HttpRequestMessage request, CancellationToken ct)
+                => handler(request, ct));
+    }
+
+    public HttpClient CreateHttpClient()
+    {
+        return new HttpClient(mockMessageHandler.Object);
     }
 
     public void AssertNeverCalled()

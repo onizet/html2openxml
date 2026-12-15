@@ -40,5 +40,8 @@ public static class HtmlToOpenXmlTelemetry
 
         /// <summary>The resource could not be processed.</summary>
         public const string ProcessingFailed = "processing_failed";
+
+        /// <summary>The resource was rejected because it exceeded an enforced size limit.</summary>
+        public const string ResourceTooLarge = "resource_too_large";
     }
 }

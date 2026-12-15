@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Net;
 #if !NET8_0_OR_GREATER
@@ -23,7 +23,9 @@ public class DefaultWebRequest : IWebRequest
     };
     private Uri? baseImageUri;
     private static readonly HttpClient DefaultHttp = new(new HttpClientHandler() {
-        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+        AllowAutoRedirect = false,
+        UseCookies = false
     });
     private readonly HttpClient httpClient;
 
@@ -51,6 +53,9 @@ public class DefaultWebRequest : IWebRequest
     /// <inheritdoc/>
     public virtual Task<Resource?> FetchAsync(Uri requestUri, CancellationToken cancellationToken)
     {
+        if (requestUri.IsAbsoluteUri && !SupportsProtocol(requestUri.Scheme))
+            return Task.FromResult<Resource?>(null);
+
         if (!requestUri.IsAbsoluteUri && BaseImageUrl != null)
         {
             requestUri = UrlCombine(BaseImageUrl, requestUri.OriginalString);
@@ -66,12 +71,11 @@ public class DefaultWebRequest : IWebRequest
             isLocalFile = false;
         }
 
-        if (isLocalFile)
-        {
-            return DownloadLocalFile(requestUri, cancellationToken);
-        }
-
-        return DownloadHttpFile(requestUri, cancellationToken);
+        return isLocalFile switch {
+            true when !AllowLocalFiles => Task.FromResult((Resource?) null),
+            true => DownloadLocalFile(requestUri, cancellationToken),
+            _ => DownloadHttpFile(requestUri, cancellationToken)
+        };
     }
 
     /// <summary>
@@ -84,16 +88,21 @@ public class DefaultWebRequest : IWebRequest
 
         try
         {
+            var fileInfo = new FileInfo(localPath);
+            if (MaxResourceSize > 0 && (ulong) fileInfo.Length > MaxResourceSize)
+            {
+                throw new ResourceSizeLimitExceededException(MaxResourceSize);
+            }
+
             return Task.FromResult<Resource?>(new Resource() {
                 Content = File.OpenRead(localPath),
                 StatusCode = HttpStatusCode.OK
             });
         }
-        catch (Exception exc)
+        catch (Exception exc) when ((exc is IOException && exc is not ResourceSizeLimitExceededException) ||
+            exc is UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
         {
-            if (exc is IOException || exc is UnauthorizedAccessException || exc is System.Security.SecurityException || exc is NotSupportedException)
-                return Task.FromResult<Resource?>(null);
-            throw;
+            return Task.FromResult<Resource?>(null);
         }
     }
 
@@ -102,42 +111,56 @@ public class DefaultWebRequest : IWebRequest
     /// </summary>
     protected virtual async Task<Resource?> DownloadHttpFile(Uri requestUri, CancellationToken cancellationToken)
     {
-        var resource = new Resource();
+        if (httpClient.BaseAddress is null && !requestUri.IsAbsoluteUri)
+            return null;
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        var maxBytesPerImage = MaxResourceSize;
+        var timeout = Timeout;
+        if (timeout != System.Threading.Timeout.InfiniteTimeSpan)
+            timeoutCts.CancelAfter(timeout);
 
         try
         {
-            if (httpClient.BaseAddress is null && !requestUri.IsAbsoluteUri)
-                return null;
+            using var response = await httpClient.GetAsync(requestUri,
+                HttpCompletionOption.ResponseHeadersRead,
+                timeoutCts.Token).ConfigureAwait(false);
 
-            var response = await httpClient.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
-            if (response == null) return null;
-            resource.StatusCode = response.StatusCode;
-
-            if (response.IsSuccessStatusCode)
-            {
-                resource.Content = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                if (response.Content.Headers.TryGetValues("Content-Type", out var mime))
-                {
-                    resource.Headers.Add("Content-Type", string.Join(", ", mime));
-                }
-            }
+            var resource = new Resource() {
+                StatusCode = response.StatusCode
+            };
 
             foreach (var header in response.Headers)
-                resource.Headers.Add(header.Key, string.Join(", ", header.Value));
-        }
-        catch (TaskCanceledException)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                return null;
-            throw;
-        }
+                resource.Headers[header.Key] = string.Join(", ", header.Value);
+            foreach (var header in response.Content.Headers)
+                resource.Headers[header.Key] = string.Join(", ", header.Value);
 
-        return resource;
+            if (!response.IsSuccessStatusCode)
+                return resource;
+
+            using var source =
+#if NET8_0_OR_GREATER
+                resource.Content = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
+#else
+                resource.Content = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+#endif
+
+            resource.Content = await ReadCappedAsync(source, maxBytesPerImage, timeoutCts.Token);
+            return resource;
+        }
+        // internal timeout ticked off but caller cancellation not
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested &&
+            timeoutCts.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     /// <inheritdoc/>
     public virtual bool SupportsProtocol(string protocol)
-        => SupportedProtocols.Contains(protocol);
+        => AllowLocalFiles? SupportedProtocols.Contains(protocol) :
+            protocol.Is("http") || protocol.Is("https");
 
     /// <summary>
     /// Combine two URIs.
@@ -156,6 +179,70 @@ public class DefaultWebRequest : IWebRequest
 
         return new Uri(string.Format("{0}/{1}", url1, path), UriKind.Absolute);
     }
+
+    /// <summary>
+    /// Reads at most <see cref="MaxResourceSize"/> bytes, counting as it goes.
+    /// <c>Content-Length</c> is never trusted: a hostile server can declare 1 KB and send a
+    /// gigabyte. Returns null if the cap is exceeded.
+    /// </summary>
+    private async Task<Stream> ReadCappedAsync(Stream source, ulong maxResourceSize, CancellationToken ct)
+    {
+        // This code is largely inspired from https://github.com/Ank-KhoaHo/DocToolkit
+
+        var destination = new MemoryStream();
+        var buffer = new byte[8192];
+
+        try
+        {
+            ulong totalRead = 0;
+
+            while (true)
+            {
+                int read = await source.ReadAsync(buffer, 0, buffer.Length, ct).ConfigureAwait(false);
+                if (read == 0) break;
+
+                totalRead += (ulong) read;
+
+                if (maxResourceSize > 0 && totalRead > maxResourceSize)
+                    throw new ResourceSizeLimitExceededException(maxResourceSize);
+
+                destination.Write(buffer, 0, read);
+            }
+
+            destination.Position = 0L;
+            return destination;
+        }
+        catch
+        {
+            destination.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets whether local files resources can be accessed.
+    /// </summary>
+    /// <remarks>
+    /// Disabled by default to prevent HTML content from accessing files on the host filesystem.
+    /// Enable only when procesing trusted HTML.
+    /// </remarks>
+    public bool AllowLocalFiles { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum allowed size, in bytes, of a downloaded resource.
+    /// Sets to <c>0</c> to disables the size limit.
+    /// </summary>
+    /// <value>Capped to 10 MB by default.</value>
+    public ulong MaxResourceSize { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// Gets or sets the maximum duration allowed for an HTTP request, including downloading its content.
+    /// </summary>
+    /// <remarks>
+    /// Set to <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to disable the timeout.
+    /// </remarks>
+    /// <value>Defaults to 30 seconds.</value>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Defines the base URI used to resolve image URLs.
