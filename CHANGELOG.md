@@ -2,13 +2,17 @@
 
 ## 4.5.0
 
-- Add `OfflineWebRequest` to deny any external resource retrieval.
-- Hardening of `DefaultWebRequest`: `AllowLocalFiles`, `MaxResourceSize`, per-request `Timeout`.
-  - **[BREAKING CHANGE]** AllowLocalFiles is disabled by default for security reason. You must opt-it explicitely.
-- Add Telemetry for monitoring image retrieval.
-- Fix the inspection of the mimeType that could save an unrecognized image resource.
-- Fix revoking image part if the persistence of the image binary failed, which avoid leaving orphan `ImagePart`.
-- Stop revealing the URL source in the image metadata name.
+- Add `OfflineWebRequest` to disable external resource retrieval.
+- Harden `DefaultWebRequest` with `AllowLocalFiles`, `MaxResourceSize`, and per-request `Timeout`.
+  - **[BREAKING CHANGE]** Local file access is now disabled by default. Set `AllowLocalFiles=true` to enable it.
+  - **[BREAKING CHANGE]** When `AllowLocalFiles` is enabled with a local `BaseImageUrl`, file access (including absolute paths) is restricted to the base directory and its subdirectories.
+- Add telemetry for monitoring image retrieval.
+- Fix MIME type validation to reject unrecognized image resources.
+- Remove orphaned `ImagePart` when image persistence fails.
+- Stop exposing source URLs in image metadata.
+- Add support for CSS `table-layout: fixed`.
+- Improve column width inference for automatic table layout (`table-layout: auto`) #38.
+- Fix incorrect handling of combined `rowspan` and `colspan` in carried row spans.
 
 ## 4.4.0
 
