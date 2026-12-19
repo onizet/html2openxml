@@ -2,11 +2,11 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root for full license information
  */
-using System.Globalization;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
 
 namespace HtmlToOpenXml.Expressions.Table;
 
@@ -21,8 +21,11 @@ sealed class TableExpression(IHtmlTableElement node)
     private readonly IHtmlTableElement tableNode = node;
     private readonly wp.Table table = new();
     private readonly TableProperties tableProperties = new();
-    private TableColExpression[]? colStyleExpressions;
-    private int colIndex;
+    private TableColumnWidthResolver? widthResolver;
+    private IStyleProvider[] colStyleExpressions = [];
+    private int colIndex, columnCount;
+    private long tableWidth;
+    private bool isFixedLayout;
 
 
     /// <inheritdoc/>
@@ -33,11 +36,11 @@ sealed class TableExpression(IHtmlTableElement node)
         table.AddChild(tableProperties);
         table.AddChild(grid = new TableGrid());
 
-        var columnCount = GuessColumnsCount(tableNode);
+        columnCount = GuessColumnsCount(tableNode);
         if (columnCount == 0)
             return [];
 
-        grid.Append(InterpretGridColumns(context, columnCount));
+        grid.Append(InterpretGridColumns(context));
 
         var tableContext = context.CreateChild(this, true);
         foreach (var part in tableNode.AsTablePartEnumerable())
@@ -71,29 +74,56 @@ sealed class TableExpression(IHtmlTableElement node)
     /// <summary>
     /// Parse the <c>col</c> tags, defining some column styles.
     /// </summary>
-    private List<GridColumn> InterpretGridColumns(ParsingContext context, int columnCount)
+    private List<GridColumn> InterpretGridColumns(ParsingContext context)
     {
         var columns = new List<GridColumn>(columnCount);
-        var colStyleExpressions = new List<TableColExpression>(columnCount);
+        var colStyleExpressions = new List<IStyleProvider>(columnCount);
 
         var colgroup = tableNode.Children.FirstOrDefault(n => n.LocalName == TagNames.Colgroup);
         // if colgroup tag is not found, maybe the table was misformed and they stand below the root level
         colgroup ??= tableNode;
 
+        // Prefer the <col> if they are specified
         foreach (var col in colgroup.Children
             .Where(n => n.LocalName == TagNames.Col).Cast<IHtmlTableColumnElement>())
         {
-            var expression = new TableColExpression(col);
+            var expression = new TableColExpression(col, tableWidth);
             foreach (var child in expression.Interpret(context).Cast<GridColumn>())
             {
+                // columnCount is reliable but <col> could have specified a bigger colSpan
+                if (columns.Count >= columnCount)
+                    break;
+
                 columns.Add(child);
                 colStyleExpressions.Add(expression);
             }
         }
 
-        for (int c = columns.Count; c < columnCount ; c++)
+        bool isIncompleteColDefinition = columns.Count < columnCount;
+        if (isIncompleteColDefinition)
         {
-            columns.Add(new GridColumn());
+            // create missing column definition to fill the total expected count
+            while (columns.Count < columnCount)
+                columns.Add(new GridColumn());
+        }
+
+        // missing <col> or any column without an explicit width
+        if (isIncompleteColDefinition || columns.Any(c => c.Width is null))
+        {
+            widthResolver = new TableColumnWidthResolver(columns, tableWidth);
+
+            if (isFixedLayout)
+            {
+                if (tableNode.Rows.Length > 0)
+                    widthResolver.InferFixedWidths(tableNode.Rows[0]);
+            }
+            else
+            {
+                widthResolver.InferAutoWidths(tableNode.Rows);
+            }
+
+            widthResolver.DistributeRemainingWidths();
+            widthResolver.ApplyTo(columns);
         }
 
         if (colStyleExpressions.Count > 0)
@@ -108,22 +138,41 @@ sealed class TableExpression(IHtmlTableElement node)
     {
         base.CascadeStyles(element);
 
-        if (colStyleExpressions != null)
+        if (element is TableRow)
         {
-            if (element is TableRow)
+            colIndex = 0;
+            return;
+        }
+
+        // cells are processed left-to-right. The current column style is applied
+        // before advancing the column index
+        if (colIndex < colStyleExpressions.Length)
+            colStyleExpressions[colIndex].CascadeStyles(element);
+
+        if (element is TableCell cell)
+        {
+            int span = cell.TableCellProperties?.GridSpan?.Val?.Value ?? 1;
+
+            if (isFixedLayout)
             {
-                colIndex = 0;
+                cell.TableCellProperties?.TableCellWidth = null;
+            }
+            else if (widthResolver?.NormalizeCellWidths == true)
+            {
+                var width = widthResolver.GetCellWidth(colIndex, span);
+
+                if (width.HasValue)
+                {
+                    cell.TableCellProperties ??= new();
+                    cell.TableCellProperties.TableCellWidth = new()
+                    {
+                        Width = width.Value.ToString(CultureInfo.InvariantCulture),
+                        Type = TableWidthUnitValues.Dxa
+                    };
+                }
             }
 
-            // cells are processed left-to-right. The current column style is applied
-            // before advancing the column index
-            if (colIndex < colStyleExpressions.Length)
-                colStyleExpressions![colIndex].CascadeStyles(element);
-
-            if (element is TableCell)
-            {
-                colIndex++;
-            }
+            colIndex += span;
         }
     }
 
@@ -142,7 +191,7 @@ sealed class TableExpression(IHtmlTableElement node)
             {
                 foreach (var cell in rowNodes[i].Cells)
                 {
-                    var colSpan = System.Math.Max(1, cell.ColumnSpan);
+                    var colSpan = Max(1, cell.ColumnSpan);
                     for (int r = i; r < i + cell.RowSpan; r++)
                     {
                         rows[r] += colSpan;
@@ -151,14 +200,17 @@ sealed class TableExpression(IHtmlTableElement node)
             }
 
             if (rows.Length > 0)
-                columnCount = System.Math.Max(rows.Max(), columnCount);
+                columnCount = Max(rows.Max(), columnCount);
         }
 
-        return System.Math.Min(columnCount, MaxColumns);
+        return Min(columnCount, MaxColumns);
     }
 
     protected override void ComposeStyles (ParsingContext context)
     {
+        isFixedLayout = styleAttributes["table-layout"].Is("fixed");
+        if (isFixedLayout)
+            tableProperties.TableLayout = new TableLayout() { Type = TableLayoutValues.Fixed };
         tableProperties.TableStyle = context.DocumentStyle.GetTableStyle(context.DocumentStyle.DefaultStyles.TableStyle);
 
         var width = styleAttributes.GetUnit("width", UnitMetric.Pixel);
@@ -173,13 +225,16 @@ sealed class TableExpression(IHtmlTableElement node)
                     Type = TableWidthUnitValues.Pct,
                     Width = (width.Value * 50).ToString(CultureInfo.InvariantCulture)
                 };
+                tableWidth = context.GetAvailableContentWidth().ValueInDxa;
                 break;
             case UnitMetric.Point:
             case UnitMetric.Pixel:
                 tableProperties.TableWidth = new() { Type = TableWidthUnitValues.Dxa, 
                     Width = width.ValueInDxa.ToString(CultureInfo.InvariantCulture) };
+                tableWidth = width.ValueInDxa;
                 break;
             case UnitMetric.Auto:
+                tableWidth = context.GetAvailableContentWidth().ValueInDxa;
                 tableProperties.TableWidth = new() { Width = "0", Type = TableWidthUnitValues.Auto };
                 break;
         }

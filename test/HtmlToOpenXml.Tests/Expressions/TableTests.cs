@@ -22,7 +22,7 @@ public class TableTests : HtmlConverterTestBase
     [Test(Description = "Empty cell should generate an empty Paragraph")]
     public void EmptyCell_ReturnsEmpty()
     {
-        var elements = converter.Parse(@"<table><tr><td>Next cell is empty</td><td></td></tr></table>");
+        var elements = converter.Parse("<table><tr><td>Next cell is empty</td><td></td></tr></table>");
         Assert.That(elements, Has.Count.EqualTo(1));
         Assert.That(elements, Has.All.TypeOf<Table>());
 
@@ -96,7 +96,7 @@ public class TableTests : HtmlConverterTestBase
     public void ColSpan_ReturnsGridSpan(uint colSpan, int? expectedColSpan)
     {
         var elements = converter.Parse(@$"<table>
-                <tr><th colspan=""{colSpan}"">Cell 1.1</th></tr>
+                <tr><th colspan='{colSpan}'>Cell 1.1</th></tr>
                 <tr>{"<td>Cell</td>".Repeat(Math.Max(1, colSpan))}</tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
@@ -121,7 +121,7 @@ public class TableTests : HtmlConverterTestBase
     {
         var elements = converter.Parse(@"<table>
             <tbody>
-                <tr><td rowspan=""0"">Cell 1.1</td><td>Cell 1.2</td><td>Cell 1.3</td></tr>
+                <tr><td rowspan='0'>Cell 1.1</td><td>Cell 1.2</td><td>Cell 1.3</td></tr>
                 <tr><td>Cell 2.2</td><td>Cell 2.3</td></tr>
                 <tr><td>Cell 3.2</td><td>Cell 3.3</td></tr>
             </tbody>
@@ -155,7 +155,7 @@ public class TableTests : HtmlConverterTestBase
     {
         var elements = converter.Parse(@"<table>
                 <tr><td>Cell 1.1</td><td>Cell 1.2</td><td>Cell 1.3</td></tr>
-                <tr><td>Cell 2.1</td><td rowspan=""2"">Cell 2.2</td><td>Cell 2.3</td></tr>
+                <tr><td>Cell 2.1</td><td rowspan='2'>Cell 2.2</td><td>Cell 2.3</td></tr>
                 <tr><td>Cell 3.1</td><td>Cell 3.3</td></tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
@@ -174,7 +174,7 @@ public class TableTests : HtmlConverterTestBase
     public void RowAndColumnSpan_ReturnsVerticalMergeAndGridSpan()
     {
         var elements = converter.Parse(@"<table>
-                <tr><td rowspan=""2"" colspan=""2"">Cell 1.1</td><td>Cell 1.3</td></tr>
+                <tr><td rowspan='2' colspan='2'>Cell 1.1</td><td>Cell 1.3</td></tr>
                 <tr><td>Cell 2.3</td></tr>
                 <tr><td>Cell 3.1</td><td>Cell 3.2</td><td>Cell 3.3</td></tr>
             </table>");
@@ -202,7 +202,7 @@ public class TableTests : HtmlConverterTestBase
     public string? VerticalText_ReturnsTableCellWithTextAlignment(string direction)
     {
         var elements = converter.Parse(@$"<table>
-                <tr><td style=""writing-mode:{direction}"">Cell 1.1</td></tr>
+                <tr><td style='writing-mode:{direction}'>Cell 1.1</td></tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
         Assert.That(elements, Has.All.TypeOf<Table>());
@@ -217,7 +217,7 @@ public class TableTests : HtmlConverterTestBase
     [Test(Description = "Table padding is not supported in OpenXml, only margin")]
     public void CellPadding_ReturnsTableWithCellMargin()
     {
-        var elements = converter.Parse(@$"<table cellpadding=""2"">
+        var elements = converter.Parse(@"<table cellpadding='2'>
                 <tr><td>Cell 1.1</td></tr>
             </table>");
             Assert.That(elements, Has.Count.EqualTo(1));
@@ -237,7 +237,7 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void CellSpacing_ReturnsTableCellWithSpacing()
     {
-        var elements = converter.Parse(@$"<table cellspacing=""2"">
+        var elements = converter.Parse(@"<table cellspacing='2'>
                 <tr><td>Cell 1.1</td></tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
@@ -315,7 +315,7 @@ public class TableTests : HtmlConverterTestBase
     public void TableCaption_ReturnsPositionedParagraph(string position, int captionPos, int tablePos)
     {
         converter.TableCaptionPosition = new (position);
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <caption>Some table caption</caption>
                 <tr><td>Cell 1.1</td></tr>
             </table>");
@@ -346,8 +346,8 @@ public class TableTests : HtmlConverterTestBase
     [TestCase("", ExpectedResult = "center")]
     public string? TableCaptionAlign_ReturnsPositionedParagraph_AlignedWithTable(string alignment)
     {
-        var elements = converter.Parse(@$"<table align=""center"">
-                <caption align=""{alignment}"">Some table caption</caption>
+        var elements = converter.Parse(@$"<table align='center'>
+                <caption align='{alignment}'>Some table caption</caption>
                 <tr><td>Cell 1.1</td></tr>
             </table>");
 
@@ -387,7 +387,7 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void EmptyTableCaption_ShouldBeIgnored()
     {
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <caption></caption>
                 <tr><td>Cell 1.1</td></tr>
             </table>");
@@ -427,7 +427,7 @@ public class TableTests : HtmlConverterTestBase
         var cell = cells.First();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cell.TableCellProperties?.TableCellBorders?.ChildElements.Count(), Is.EqualTo(4));
+            Assert.That(cell.TableCellProperties?.TableCellBorders?.ChildElements.Count, Is.EqualTo(4));
             Assert.That(cell.TableCellProperties?.TableCellBorders?.ChildElements, Has.All.InstanceOf<BorderType>());
             Assert.That(cell.TableCellProperties?.TableCellBorders?.Elements<BorderType>().All(b => b.Val?.Value == BorderValues.Single), Is.True);
         }
@@ -449,7 +449,7 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void RowStyle_ReturnsRunCellsWithCascadedStyle()
     {
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <tr style='background:silver;height:120px'><td>Cell</td></tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
@@ -510,8 +510,8 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void CellStyle_ReturnsRunWithCascadeStyle()
     {
-        var elements = converter.Parse(@$"<table>
-                <tr><td style=""font-weight:bold""><i>Cell</i></td></tr>
+        var elements = converter.Parse(@"<table>
+                <tr><td style='font-weight:bold'><i>Cell</i></td></tr>
             </table>");
         Assert.That(elements, Has.Count.EqualTo(1));
         Assert.That(elements, Has.All.TypeOf<Table>());
@@ -537,8 +537,8 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void NestedTable_ReturnsTableInsideTable()
     {
-        var elements = converter.Parse(@$"<table>
-                <tr><td style=""font-weight:bold"">
+        var elements = converter.Parse(@"<table>
+                <tr><td style='font-weight:bold'>
                     <table><tr><td>Cell</td></tr></table>
                 </td></tr>
             </table>");
@@ -558,10 +558,10 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void Colstyle_ReturnsStyleAppliedOnCell()
     {
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <colgroup>
-                    <col style=""width:100px""/>
-                    <col style=""width:50px;border:3px double #000000""/>
+                    <col style='width:100px'/>
+                    <col style='width:50px;border:3px double #000000'/>
                 </colgroup>
                 <tr><td>Cell 1.1</td><td>Cell 1.2</td></tr>
             </table>");
@@ -590,10 +590,10 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void ColWithSpan_ReturnsStyleAppliedOnMultipleCells()
     {
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <colgroup>
-                    <col style=""width:100px"" span=""2"" align=""right"" />
-                    <col style=""width:50px""/>
+                    <col style='width:100px' span='2' align='right' />
+                    <col style='width:50px'/>
                 </colgroup>
                 <tr><td>Cell 1.1</td><td>Cell 1.2</td><td>Cell 1.3</td></tr>
             </table>");
@@ -605,9 +605,9 @@ public class TableTests : HtmlConverterTestBase
         using (Assert.EnterMultipleScope())
         {
             Assert.That(columns.Count(), Is.EqualTo(3));
-            //Assert.That(columns.First().Width?.Value, Is.EqualTo("1500"));
-            //Assert.That(columns.ElementAt(1).Width?.Value, Is.EqualTo("1500"));
-            //Assert.That(columns.Last().Width?.Value, Is.EqualTo("750"));
+            Assert.That(columns.First().Width?.Value, Is.EqualTo("1500"));
+            Assert.That(columns.ElementAt(1).Width?.Value, Is.EqualTo("1500"));
+            Assert.That(columns.Last().Width?.Value, Is.EqualTo("750"));
         }
 
         var cells = elements[0].GetFirstChild<TableRow>()?.Elements<TableCell>();
@@ -624,9 +624,9 @@ public class TableTests : HtmlConverterTestBase
     [Test(Description = "Table row contains more cell than specified col")]
     public void IncompleteColStyle_ShouldNotThrow()
     {
-        Assert.DoesNotThrow(() => converter.Parse(@$"<table>
+        Assert.DoesNotThrow(() => converter.Parse(@"<table>
                 <colgroup>
-                    <col style=""width:100px""/>
+                    <col style='width:100px'/>
                 </colgroup>
                 <tr><td>Cell 1.1</td><td>Cell 1.2</td></tr>
             </table>"));
@@ -635,7 +635,7 @@ public class TableTests : HtmlConverterTestBase
     [Test(Description = "Cell with multiple runs")]
     public void CellWithMultipleDivs_ReturnsOneCellWithMultipleParagraphs()
     {
-        var elements = converter.Parse(@$"<table>
+        var elements = converter.Parse(@"<table>
                 <tr><td>Cell <div><b>1.1</b></div></td></tr>
             </table>");
 
@@ -666,9 +666,9 @@ public class TableTests : HtmlConverterTestBase
     {
         var elements = converter.Parse(@"<table>
                 <tr>
-                    <td rowspan=""2"" colspan=""2"">Cell 1.1</td>
+                    <td rowspan='2' colspan='2'>Cell 1.1</td>
                     <td>Cell 1.2</td>
-                    <td rowspan=""2"">Cell 1.3</td>
+                    <td rowspan='2'>Cell 1.3</td>
                 </tr>
                 <tr>
                     <td>Cell 2.2</td>
@@ -783,8 +783,8 @@ public class TableTests : HtmlConverterTestBase
     {
             var elements = converter.Parse(@"<table>
                 <tr>
-                    <td style=""padding: 20px 5px 20px;"">Cell 1</td>
-                    <td style=""padding: 20%"">Cell 2</td>
+                    <td style='padding: 20px 5px 20px;'>Cell 1</td>
+                    <td style='padding: 20%'>Cell 2</td>
                 </tr>
             </table>");
 
@@ -816,8 +816,8 @@ public class TableTests : HtmlConverterTestBase
     {
         var elements = converter.Parse(@"<table>
                 <tr>
-                    <td width=""10"">Cell 1</td>
-                    <td width=""90"">Cell 2</td>
+                    <td width='10'>Cell 1</td>
+                    <td width='90'>Cell 2</td>
                 </tr>
             </table>");
 
@@ -849,8 +849,8 @@ public class TableTests : HtmlConverterTestBase
     {
         var elements = converter.Parse(@"<table>
                 <tr>
-                    <td width=""10%"">Cell 1</td>
-                    <td width=""90%"">Cell 2</td>
+                    <td width='10%'>Cell 1</td>
+                    <td width='90%'>Cell 2</td>
                 </tr>
             </table>");
 

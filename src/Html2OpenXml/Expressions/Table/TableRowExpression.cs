@@ -78,7 +78,7 @@ sealed class TableRowExpression : TableElementExpressionBase
 
             // The space effectively occupied by this cell.
             // AngleSharp normalise the ColSpan (negative or zero become 1)
-            colIndex += cell.ColumnSpan;
+            colIndex += Min(cell.ColumnSpan, columnCount);
         }
 
         // if the row is not complete, create empty cells
