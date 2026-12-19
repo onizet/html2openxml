@@ -93,7 +93,7 @@ sealed class TableColumnWidthResolver
             foreach (var cell in row.Cells)
             {
                 // Skip columns occupied by rowspans from previous rows.
-                while (carriedRowSpans.Columns.Contains(columnIndex))
+                while (carriedRowSpans.Contains(columnIndex))
                 {
                     var cellSpan = carriedRowSpans.First(s => s.Key == columnIndex).Value;
                     columnIndex += cellSpan.Colspan;

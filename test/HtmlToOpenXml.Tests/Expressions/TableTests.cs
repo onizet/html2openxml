@@ -876,4 +876,50 @@ public class TableTests : HtmlConverterTestBase
             Assert.That(lastWidth?.Width?.Value, Is.EqualTo("4500"));
         }
     }
+
+    [Test]
+    public async Task RowSpan_AfterColSpan_ShouldContinueAtCorrectColumn()
+    {
+        const string html = """
+            <table>
+                <tr>
+                    <td>A</td><td>B</td><td>C</td><td>D</td>
+                </tr>
+                <tr>
+                    <td colspan="2">Standard</td>
+                    <td rowspan="2">Level 4</td>
+                    <td>Manager</td>
+                </tr>
+                <tr>
+                    <td colspan="2">Standard</td>
+                    <td>Manager</td>
+                </tr>
+            </table>
+            """;
+
+        var elements = converter.Parse(html);
+        Assert.That(elements, Has.Count.EqualTo(1));
+        Assert.That(elements, Has.All.TypeOf<Table>());
+
+        var rows = ((Table) elements[0]).TableRows;
+
+        var cellsRow0 = rows.ElementAt(0).Elements<TableCell>().ToArray();
+        var cellsRow1 = rows.ElementAt(1).Elements<TableCell>().ToArray();
+        var cellsRow2 = rows.ElementAt(2).Elements<TableCell>().ToArray();
+
+        Assert.That(cellsRow0, Has.Length.EqualTo(4));
+        Assert.That(cellsRow1, Has.Length.EqualTo(3));
+        Assert.That(cellsRow2, Has.Length.EqualTo(3));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cellsRow1[0].TableCellProperties?.GridSpan?.Val?.Value, Is.EqualTo(2));
+            Assert.That(cellsRow1[1].TableCellProperties?.VerticalMerge?.Val?.Value, Is.EqualTo(MergedCellValues.Restart));
+            Assert.That(cellsRow1[2].TableCellProperties?.VerticalMerge, Is.Null);
+
+            Assert.That(cellsRow2[0].TableCellProperties?.GridSpan?.Val?.Value, Is.EqualTo(2));
+            Assert.That(cellsRow2[1].TableCellProperties?.VerticalMerge?.Val?.Value, Is.EqualTo(MergedCellValues.Continue));
+            Assert.That(cellsRow2[2].TableCellProperties?.VerticalMerge, Is.Null);
+        }
+    }
 }
