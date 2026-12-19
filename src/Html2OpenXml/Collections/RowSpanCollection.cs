@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Collections;
 
@@ -52,6 +52,11 @@ sealed class RowSpanCollection : IEnumerable<KeyValuePair<int, RowSpanCollection
         foreach (var span in other)
             spans.Add(span.Key, span.Value);
     }
+
+    /// <summary>
+    /// Checks whether a column is occupied by a row span carried from a previous row.
+    /// </summary>
+    public bool Contains(int columnIndex) => spans.ContainsKey(columnIndex);
 
     public IEnumerator<KeyValuePair<int, CellSpan>> GetEnumerator()
     {

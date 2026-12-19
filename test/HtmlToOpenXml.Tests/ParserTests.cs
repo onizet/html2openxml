@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml;
 using Moq;
+using HtmlToOpenXml.IO;
 
 namespace HtmlToOpenXml.Tests;
 
@@ -151,7 +152,7 @@ public class ParserTests : HtmlConverterTestBase
     [Test(Description = "Provided BaseImageUrl must be an absolute uri")]
     public void ProvidedBaseImageUrl_WithRelativeUrl_ShouldFail()
     {
-        Assert.Throws<ArgumentException>(() => new HtmlConverter(mainPart, new IO.DefaultWebRequest {
+        Assert.Throws<ArgumentException>(() => new HtmlConverter(mainPart, new DefaultWebRequest {
             BaseImageUrl = new Uri("/path", UriKind.Relative)
         }));
     }

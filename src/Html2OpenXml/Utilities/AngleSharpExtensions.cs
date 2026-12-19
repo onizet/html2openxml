@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Runtime.CompilerServices;
 using System.Diagnostics.CodeAnalysis;
@@ -79,7 +79,7 @@ static class AngleSharpExtensions
     }
 
     /// <summary>
-    /// Aggresively try to parse an URL.
+    /// Aggressively try to parse an URL.
     /// </summary>
     /// <remarks>Inline data in <see cref="IO.DataUri"/> would returns <see langword="false"/>.</remarks>
     public static bool TryParseUrl(string? uriString, UriKind uriKind,
@@ -149,6 +149,45 @@ static class AngleSharpExtensions
         }
 
         return new string(chars, 0, length);
+    }
+
+    /// <summary>
+    /// Traverses the HTML to compute the path selector to the provided DOM element.
+    /// </summary>
+    public static string GetElementPath(this IElement element)
+    {
+        var segments = new Stack<string>();
+        IElement? current = element;
+        while (current != null)
+        {
+            string segment = current.LocalName;
+
+            // use named ancestor id if provided
+            if (!string.IsNullOrEmpty(current.Id))
+            {
+                segments.Push($"{segment}#{current.Id}");
+                break;
+            }
+
+            // count only the same siblings
+            int position = 1;
+            IElement? sibling = current.PreviousElementSibling;
+            while (sibling != null)
+            {
+                if (sibling.LocalName == current.LocalName)
+                    position++;
+
+                sibling = sibling.PreviousElementSibling;
+            }
+
+            segments.Push(current.ParentElement == null?
+                current.LocalName :
+                $"{current.LocalName}[{position}]");
+
+            current = current.ParentElement;
+        }
+
+        return string.Join(" > ", segments);
     }
 
     /// <summary>

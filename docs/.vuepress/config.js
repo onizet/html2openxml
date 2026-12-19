@@ -30,7 +30,7 @@ export default defineUserConfig({
       {
         text: 'API Reference',
         prefix: 'guide/',
-        children: ['quickstart', 'api', 'composition', 'transformers', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl', 'extensibility'],
+        children: ['quickstart', 'api', 'composition', 'transformers', 'hyperlinks', 'images', 'styling', 'tables', 'numbering', 'pre', 'footnotes', 'mathml', 'rtl', 'extensibility', 'telemetry'],
       },
       {
         text: 'LLM Docs Friendly', link: 'llmdoc'

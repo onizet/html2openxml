@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Net;
 #if !NET8_0_OR_GREATER
@@ -23,7 +23,9 @@ public class DefaultWebRequest : IWebRequest
     };
     private Uri? baseImageUri;
     private static readonly HttpClient DefaultHttp = new(new HttpClientHandler() {
-        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+        AllowAutoRedirect = false,
+        UseCookies = false
     });
     private readonly HttpClient httpClient;
 
@@ -51,9 +53,12 @@ public class DefaultWebRequest : IWebRequest
     /// <inheritdoc/>
     public virtual Task<Resource?> FetchAsync(Uri requestUri, CancellationToken cancellationToken)
     {
+        if (requestUri.IsAbsoluteUri && !SupportsProtocol(requestUri.Scheme))
+            return Task.FromResult<Resource?>(null);
+
         if (!requestUri.IsAbsoluteUri && BaseImageUrl != null)
         {
-            requestUri = UrlCombine(BaseImageUrl, requestUri.OriginalString);
+            requestUri = new Uri(BaseImageUrl, requestUri);
         }
 
         bool isLocalFile;
@@ -66,12 +71,11 @@ public class DefaultWebRequest : IWebRequest
             isLocalFile = false;
         }
 
-        if (isLocalFile)
-        {
-            return DownloadLocalFile(requestUri, cancellationToken);
-        }
-
-        return DownloadHttpFile(requestUri, cancellationToken);
+        return isLocalFile switch {
+            true when !IsAllowedLocalFile(requestUri) => Task.FromResult((Resource?) null),
+            true => DownloadLocalFile(requestUri, cancellationToken),
+            _ => DownloadHttpFile(requestUri, cancellationToken)
+        };
     }
 
     /// <summary>
@@ -84,16 +88,21 @@ public class DefaultWebRequest : IWebRequest
 
         try
         {
+            var fileInfo = new FileInfo(localPath);
+            if (MaxResourceSize > 0 && (ulong) fileInfo.Length > MaxResourceSize)
+            {
+                throw new ResourceSizeLimitExceededException(MaxResourceSize);
+            }
+
             return Task.FromResult<Resource?>(new Resource() {
                 Content = File.OpenRead(localPath),
                 StatusCode = HttpStatusCode.OK
             });
         }
-        catch (Exception exc)
+        catch (Exception exc) when ((exc is IOException && exc is not ResourceSizeLimitExceededException) ||
+            exc is UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
         {
-            if (exc is IOException || exc is UnauthorizedAccessException || exc is System.Security.SecurityException || exc is NotSupportedException)
-                return Task.FromResult<Resource?>(null);
-            throw;
+            return Task.FromResult<Resource?>(null);
         }
     }
 
@@ -102,60 +111,143 @@ public class DefaultWebRequest : IWebRequest
     /// </summary>
     protected virtual async Task<Resource?> DownloadHttpFile(Uri requestUri, CancellationToken cancellationToken)
     {
-        var resource = new Resource();
+        if (httpClient.BaseAddress is null && !requestUri.IsAbsoluteUri)
+            return null;
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        var maxBytesPerImage = MaxResourceSize;
+        var timeout = Timeout;
+        if (timeout != System.Threading.Timeout.InfiniteTimeSpan)
+            timeoutCts.CancelAfter(timeout);
 
         try
         {
-            if (httpClient.BaseAddress is null && !requestUri.IsAbsoluteUri)
-                return null;
+            using var response = await httpClient.GetAsync(requestUri,
+                HttpCompletionOption.ResponseHeadersRead,
+                timeoutCts.Token).ConfigureAwait(false);
 
-            var response = await httpClient.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
-            if (response == null) return null;
-            resource.StatusCode = response.StatusCode;
-
-            if (response.IsSuccessStatusCode)
-            {
-                resource.Content = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                if (response.Content.Headers.TryGetValues("Content-Type", out var mime))
-                {
-                    resource.Headers.Add("Content-Type", string.Join(", ", mime));
-                }
-            }
+            var resource = new Resource() {
+                StatusCode = response.StatusCode
+            };
 
             foreach (var header in response.Headers)
-                resource.Headers.Add(header.Key, string.Join(", ", header.Value));
-        }
-        catch (TaskCanceledException)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                return null;
-            throw;
-        }
+                resource.Headers[header.Key] = string.Join(", ", header.Value);
+            foreach (var header in response.Content.Headers)
+                resource.Headers[header.Key] = string.Join(", ", header.Value);
 
-        return resource;
+            if (!response.IsSuccessStatusCode)
+                return resource;
+
+            using var source =
+#if NET8_0_OR_GREATER
+                resource.Content = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
+#else
+                resource.Content = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+#endif
+
+            resource.Content = await ReadCappedAsync(source, maxBytesPerImage, timeoutCts.Token);
+            return resource;
+        }
+        // internal timeout ticked off but caller cancellation not
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested &&
+            timeoutCts.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     /// <inheritdoc/>
     public virtual bool SupportsProtocol(string protocol)
-        => SupportedProtocols.Contains(protocol);
+        => AllowLocalFiles? SupportedProtocols.Contains(protocol) :
+            protocol.Is("http") || protocol.Is("https");
 
     /// <summary>
-    /// Combine two URIs.
+    /// Checks whether a local file is within the base image directory, preventing directory traversal outside the allowed path.
     /// </summary>
-    /// <param name="baseUrl">The absolute base uri</param>
-    /// <param name="path">The relative uri</param>
-    private static Uri UrlCombine(Uri baseUrl, string path)
+    private bool IsAllowedLocalFile(Uri uri)
     {
-        /* `new Uri(Uri baseUri, string relativeUri)` is counter intuitive.
-         Uri baseUri = new Uri("https://www.example.com/api");
-         Uri result = new Uri(baseUri, "v1/helloworld");
-         ---> https://www.example.com/v1/helloworld (missing the /api)
-        */
-        string url1 = baseUrl.AbsoluteUri.TrimEnd('/', '\\');
-        path = path.TrimStart('/', '\\');
+        if (!AllowLocalFiles)
+            return false;
 
-        return new Uri(string.Format("{0}/{1}", url1, path), UriKind.Absolute);
+        // no directory restriction when the base URI is not a local file
+        if (BaseImageUrl is not { IsFile: true } baseUri)
+            return true;
+
+        string basePath = Path.GetFullPath(baseUri.LocalPath)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+        string requestPath = Path.GetFullPath(uri.LocalPath);
+        // Windows paths are case-insensitive, unlike Unix paths
+        var comparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        // prevent traversal outside the base directory
+        return requestPath.StartsWith(basePath, comparison);
     }
+
+    /// <summary>
+    /// Reads a stream into memory while enforcing <see cref="MaxResourceSize"/>,
+    /// without relying on the reported <c>Content-Length</c>.
+    /// </summary>
+    /// <exception cref="ResourceSizeLimitExceededException">Thrown when the resource exceeds the configured size limit.</exception>
+    private static async Task<Stream> ReadCappedAsync(Stream source, ulong maxResourceSize, CancellationToken ct)
+    {
+        // This code is largely inspired from https://github.com/Ank-KhoaHo/DocToolkit
+
+        var destination = new MemoryStream();
+        var buffer = new byte[8192];
+
+        try
+        {
+            ulong totalRead = 0;
+
+            while (true)
+            {
+                int read = await source.ReadAsync(buffer, 0, buffer.Length, ct).ConfigureAwait(false);
+                if (read == 0) break;
+
+                totalRead += (ulong) read;
+
+                if (maxResourceSize > 0 && totalRead > maxResourceSize)
+                    throw new ResourceSizeLimitExceededException(maxResourceSize);
+
+                destination.Write(buffer, 0, read);
+            }
+
+            destination.Position = 0L;
+            return destination;
+        }
+        catch
+        {
+            destination.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets whether local files resources can be accessed.
+    /// </summary>
+    /// <remarks>
+    /// Disabled by default to prevent HTML content from accessing files on the host filesystem.
+    /// Enable only when procesing trusted HTML.
+    /// </remarks>
+    public bool AllowLocalFiles { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum allowed size, in bytes, of a downloaded resource.
+    /// Sets to <c>0</c> to disables the size limit.
+    /// </summary>
+    /// <value>Capped to 10 MB by default.</value>
+    public ulong MaxResourceSize { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// Gets or sets the maximum duration allowed for an HTTP request, including downloading its content.
+    /// </summary>
+    /// <remarks>
+    /// Set to <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to disable the timeout.
+    /// </remarks>
+    /// <value>Defaults to 30 seconds.</value>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Defines the base URI used to resolve image URLs.
@@ -175,12 +267,12 @@ public class DefaultWebRequest : IWebRequest
             {
                 if (!value.IsAbsoluteUri)
                     throw new ArgumentException("BaseImageUrl should be an absolute Uri");
-                // in case of local uri (file:///) we need to be sure the uri ends with '/' or the
-                // combination of uri = new Uri(@"C:\users\demo\images", "pic.jpg");
-                // will eat the images part
-                if (value.IsFile && value.LocalPath[value.LocalPath.Length - 1] != '/')
-                    value = new Uri(value.OriginalString + '/');
+
+                // treat local base URIs as directories when resolving relative paths
+                if (value.IsFile && value.AbsolutePath[^1] != '/')
+                    value = new Uri(value.AbsoluteUri + '/');
             }
+
             baseImageUri = value;
         }
     }

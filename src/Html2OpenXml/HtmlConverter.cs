@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using AngleSharp;
 using AngleSharp.Html.Dom;
@@ -482,18 +482,18 @@ public class HtmlConverter
     private static async Task PreloadImages(AngleSharp.Dom.IElement fragment,
         IImageLoader imageLoader, ParallelOptions parallelOptions)
     {
-        var imageUris = fragment.QuerySelectorAll("img[src]")
+        var images = fragment.QuerySelectorAll("img[src]")
             .Cast<IHtmlImageElement>()
             .Where(e => AngleSharpExtensions.TryParseUrl(e.GetAttribute("src"), UriKind.RelativeOrAbsolute, out var _))
-            .Select(e => e.GetAttribute("src")!)
-            .Distinct();
-        if (!imageUris.Any())
+            .DistinctBy(e => e.GetAttribute("src")!);
+
+        if (!images.Any())
             return;
 
 #if NET8_0_OR_GREATER
-        await Parallel.ForEachAsync(imageUris,
+        await Parallel.ForEachAsync(images,
 #else
-        await imageUris.ForEachAsync(
+        await images.ForEachAsync(
 #endif
             parallelOptions,
             async (img, cts) => await imageLoader.Download(img, cts)).ConfigureAwait(false);

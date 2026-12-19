@@ -14,7 +14,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>office;openxml;html;html5;anglesharp</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/onizet/html2openxml</PackageProjectUrl>
     <RepositoryUrl>https://github.com/onizet/html2openxml</RepositoryUrl>
     <Description>Convert simple or advanced HTML into OpenXML Word content while reusing existing document styles, numbering, and templates.</Description>
     <Authors>Olivier Nizet</Authors>
@@ -48,11 +47,13 @@
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net462' ">
     <Reference Include="System.Net.Http" />
+    <PackageReference Include="System.Diagnostics.DiagnosticSource" />
     <PackageReference Include="System.ValueTuple" />
     <PackageReference Include="PolySharp" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <PackageReference Include="System.Diagnostics.DiagnosticSource" />
     <PackageReference Include="PolySharp" PrivateAssets="all" />
   </ItemGroup>
 

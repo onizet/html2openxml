@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml.Packaging;
 
@@ -11,6 +11,11 @@ namespace HtmlToOpenXml.IO;
 /// </summary>
 sealed class HtmlImageInfo(string partId)
 {
+    /// <summary>
+    /// Represent an image that we cannot load or recognize.
+    /// </summary>
+    internal static readonly HtmlImageInfo Failed = new(string.Empty);
+
     /// <summary>
     /// The Unique identifier of the ImagePart in the <see cref="MainDocumentPart"/>.
     /// </summary>

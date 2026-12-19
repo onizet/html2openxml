@@ -2,18 +2,17 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root for full license information
  */
-using System.Globalization;
 using AngleSharp.Html.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
-using static System.Math;
+using System.Globalization;
 
 namespace HtmlToOpenXml.Expressions.Table;
 
 /// <summary>
 /// Process the parsing of a <c>col</c> element.
 /// </summary>
-sealed class TableColExpression(IHtmlTableColumnElement node) : TableElementExpressionBase(node)
+sealed class TableColExpression(IHtmlTableColumnElement node, long tableWidth) : TableElementExpressionBase(node)
 {
     private readonly IHtmlTableColumnElement colNode = node;
     private double? columnWidthPercent;
@@ -26,19 +25,15 @@ sealed class TableColExpression(IHtmlTableColumnElement node) : TableElementExpr
 
         var column = new GridColumn();
         var width = styleAttributes.GetUnit("width");
+        if (!width.IsValid) width = Unit.Parse(colNode.GetAttribute("width"), UnitMetric.Pixel);
+
         if (width.IsValid)
         {
-            if (width.IsFixed)
+            column.Width = CreateGridColumnWidthInDxa(width, tableWidth)?.ToString(CultureInfo.InvariantCulture);
+
+            if (width.Metric == UnitMetric.Percent)
             {
-                // This value is specified in twentieths of a point.
-                // If this attribute is omitted, then the last saved width of the grid column is assumed to be zero.
-                column.Width = Round(width.ValueInPoint * 20).ToString(CultureInfo.InvariantCulture);
-            }
-            else if (width.Metric == UnitMetric.Percent)
-            {
-                var maxWidth = context.GetAvailableContentWidth().Value;
                 columnWidthPercent = Max(0, Min(100, width.Value));
-                column.Width = Ceiling(maxWidth / 100d * columnWidthPercent.Value).ToString(CultureInfo.InvariantCulture);
             }
         }
 
@@ -54,14 +49,35 @@ sealed class TableColExpression(IHtmlTableColumnElement node) : TableElementExpr
         return elements;
     }
 
+    public static long? CreateGridColumnWidthInDxa(Unit width, long tableWidth)
+    {
+        if (width.IsFixed)
+        {
+            // This value is specified in twentieths of a point.
+            // If this attribute is omitted, then the last saved width of the grid column is assumed to be zero.
+            return (long) Round(width.ValueInPoint* 20);
+        }
+        else if (width.Metric == UnitMetric.Percent)
+        {
+            var columnWidthPercent = Max(0, Min(100, width.Value));
+            return (long) Ceiling(tableWidth / 100d * columnWidthPercent);
+        }
+
+        return null;
+    }
+
     public override void CascadeStyles(OpenXmlElement element)
     {
         base.CascadeStyles(element);
 
-        if (columnWidthPercent.HasValue && element is TableCell cell &&
+        if (element is not TableCell cell)
+            return;
+
+        if (columnWidthPercent.HasValue &&
             cell.TableCellProperties?.TableCellWidth is null)
         {
-            cell.TableCellProperties!.TableCellWidth = new() {
+            cell.TableCellProperties!.TableCellWidth = new()
+            {
                 Type = TableWidthUnitValues.Pct,
                 // OpenXml stores percentage widths in fiftieths of a percent
                 Width = ((int) (columnWidthPercent.Value * 50)).ToString(CultureInfo.InvariantCulture)
