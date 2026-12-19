@@ -1,0 +1,1 @@
+import{a as e,n as t,r as n,t as r}from"./app-BBGBnHmE.js";var i=JSON.parse(`{"path":"/404.html","title":"","lang":"en-US","frontmatter":{"layout":"NotFound"},"git":{},"filePathRelative":null}`),a=r({name:`404.html.vue`},[[`render`,function(r,i,a,o,s,c){return e(),n(`div`,null,[...i[0]||=[t(`p`,null,`404 Not Found`,-1)]])}]]);export{i as _pageData,a as default};
