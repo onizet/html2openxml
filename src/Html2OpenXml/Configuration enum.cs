@@ -160,12 +160,3 @@ public enum PaperSize
     /// </summary>
     Legal,
 }
-
-public enum DocumentThemePreset
-{
-    Classic,
-    /// <summary>
-    /// Neutral black and gray.
-    /// </summary>
-    Neutral
-}
