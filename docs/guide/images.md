@@ -74,7 +74,7 @@ Use an absolute base URI. Be aware that resolving a relative reference against a
 | `AllowLocalFiles` | `false` | Refuses local file resources unless explicitly enabled. |
 | `MaxResourceSize` | `10 * 1024 * 1024` (10 MiB) | Limits the number of bytes downloaded per resource; set to `0` to disable. |
 | `Timeout` | `TimeSpan.FromSeconds(30)` | Limits an HTTP request, including consumption of the response body; use `System.Threading.Timeout.InfiniteTimeSpan` to disable. |
-| `BaseImageUrl` | Not set | Resolves relative image references when configured. |
+| `BaseImageUrl` | Not set | Resolves relative image references. When set to a **local** directory, also restricts local file access to that directory and its subdirectories. |
 
 For example:
 
@@ -89,6 +89,25 @@ var loader = new DefaultWebRequest
 
 var converter = new HtmlConverter(mainPart, loader);
 ```
+
+When `AllowLocalFiles` is enabled and `BaseImageUrl` points to a local directory, **local file access is restricted to that directory and its subdirectories**. Paths that resolve outside this directory, including those using "../" traversal or absolute file URLs, are rejected.
+
+```csharp
+var loader = new DefaultWebRequest
+{
+    AllowLocalFiles = true,
+    BaseImageUrl = new Uri("file:///home/user/images/")
+};
+```
+
+For this configuration:
+
+- `logo.png` and `icons/logo.png` are allowed.
+- `../secret.txt` and `file:///etc/passwd` are rejected.
+
+If `BaseImageUrl` is not set or points to an HTTP(S) address, no directory restriction is applied to explicitly allowed files.
+
+This protection valides normalized paths but does not resolve symbolic links. Application processing untrusted content should not rely on it as a complete file system security boundary.
 
 The download limit is enforced while reading the response body, rather than relying solely on the HTTP `Content-Length` header. Resources that exceed the limit are rejected. Downloaded content is provided as a seekable stream so image metadata can be inspected and the stream rewound before embedding.
 
@@ -115,9 +134,9 @@ The loader's per-request timeout is separate from `HttpClient.Timeout`. A caller
 
 ## Security considerations
 
-**Treat image URLs in untrusted HTML as untrusted network requests.** An attacker may use `<img src="...">` to probe internal services, cloud metadata endpoints, or local resources. Preventing such requests requires controls that depend on the environment where your application runs.
+**Treat image URLs in untrusted HTML as untrusted network requests.** An attacker may use `<img src="..">` to probe internal services, cloud metadata endpoints, or local resources. Preventing such requests requires controls that depend on the environment where your application runs.
 
-`AllowLocalFiles = false`, a download-size limit, a timeout, and disabled automatic redirects reduce exposure, but **they do not prevent direct requests to private or otherwise sensitive network addresses**. `DefaultWebRequest` does not provide a host allowlist, private-address filtering, or a complete defense against server-side request forgery (SSRF).
+`AllowLocalFiles = false`, local directory restriction, a download-size limit, a timeout, and disabled automatic redirects reduce exposure, but **they do not prevent direct requests to private or otherwise sensitive network addresses**. `DefaultWebRequest` does not provide a host allowlist, private-address filtering, or a complete defense against server-side request forgery (SSRF).
 
 ### Recommended defenses for untrusted HTML
 
@@ -129,7 +148,7 @@ Choose controls appropriate to your deployment:
 4. **Validate every redirect.** If your custom HTTP handler follows redirects, reapply destination checks to every hop and cap the redirect count. Disabling automatic redirects is simpler when redirects are unnecessary.
 5. **Enforce egress controls outside the library.** Use firewall rules, network policies, or an outbound proxy that prevents the conversion service from reaching sensitive networks. Application checks alone are not a complete boundary.
 6. **Bound resource consumption.** Set appropriate download-size and timeout limits, constrain HTML/data-URI input size, and consider decoded-image dimensions and total resources per conversion.
-7. **Protect credentials.** Avoid forwarding authorization headers or cookies to arbitrary destinations. Be careful with signed URLs in logs and diagnostics.
+7. **Protect credentials and local files.** Avoid forwarding authorization headers or cookies to arbitrary destinations. Be careful with signed URLs in logs and diagnostics. Keep `AllowLocalFiles` disabled for untrusted HTML unless local access is necessary, and use a dedicated image directory without symbolic links to sensitive locations.
 
 These are **application-level security policies**, not guarantees provided by HtmlToOpenXml. Applications requiring strict SSRF protection should implement and test their own `IWebRequest` or use a dedicated, restricted resource-fetching service.
 

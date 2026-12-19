@@ -123,7 +123,7 @@ public class ImgTests : HtmlConverterTestBase
         AssertIsImg(mainPart, elements[0]);
     }
 
-    [TestCase("<img src='tcp://192.168.0.1:53/attach.jpg'>", Description = "Unsupported protocol")]
+    [TestCase("<img src='amqp://192.168.0.1:53/attach.jpg'>", Description = "Unsupported protocol")]
     [TestCase("<img src='/attach.jpg'>", Description = "Relative url without providing BaseImagerUri")]
     public void IgnoreImage_ShouldBeIgnored(string html)
     {
@@ -160,6 +160,24 @@ public class ImgTests : HtmlConverterTestBase
         var elements = await converter.ParseAsync("<img src='html2openxml.jpg'>");
         Assert.That(elements.Count(), Is.EqualTo(1));
         AssertIsImg(mainPart, elements.First());
+    }
+
+    [Test(Description = "Reading image from a local base image url which try to escape its directory boundary.")]
+    public async Task FileSystem_LocalTransveralImage_WithBaseUri_ShouldFail()
+    {
+        string baseUri = TestContext.CurrentContext.WorkDirectory;
+
+        using var resourceStream = ResourceHelper.GetStream("Resources.html2openxml.jpg");
+        using (var fileStream = File.OpenWrite(Path.Combine(baseUri, "html2openxml.jpg")))
+            await resourceStream.CopyToAsync(fileStream);
+
+        converter = new(mainPart, new DefaultWebRequest {
+            BaseImageUrl = new Uri(baseUri),
+            AllowLocalFiles = true
+        });
+
+        var elements = await converter.ParseAsync("<img src='../html2openxml.jpg'>");
+        Assert.That(elements.Count(), Is.Zero);
     }
 
     [Test(Description = "Reading local file containing a space in the name")]

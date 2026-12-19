@@ -58,7 +58,7 @@ public class DefaultWebRequest : IWebRequest
 
         if (!requestUri.IsAbsoluteUri && BaseImageUrl != null)
         {
-            requestUri = UrlCombine(BaseImageUrl, requestUri.OriginalString);
+            requestUri = new Uri(BaseImageUrl, requestUri);
         }
 
         bool isLocalFile;
@@ -72,7 +72,7 @@ public class DefaultWebRequest : IWebRequest
         }
 
         return isLocalFile switch {
-            true when !AllowLocalFiles => Task.FromResult((Resource?) null),
+            true when !IsAllowedLocalFile(requestUri) => Task.FromResult((Resource?) null),
             true => DownloadLocalFile(requestUri, cancellationToken),
             _ => DownloadHttpFile(requestUri, cancellationToken)
         };
@@ -163,29 +163,34 @@ public class DefaultWebRequest : IWebRequest
             protocol.Is("http") || protocol.Is("https");
 
     /// <summary>
-    /// Combine two URIs.
+    /// Checks whether a local file is within the base image directory, preventing directory traversal outside the allowed path.
     /// </summary>
-    /// <param name="baseUrl">The absolute base uri</param>
-    /// <param name="path">The relative uri</param>
-    private static Uri UrlCombine(Uri baseUrl, string path)
+    private bool IsAllowedLocalFile(Uri uri)
     {
-        /* `new Uri(Uri baseUri, string relativeUri)` is counter intuitive.
-         Uri baseUri = new Uri("https://www.example.com/api");
-         Uri result = new Uri(baseUri, "v1/helloworld");
-         ---> https://www.example.com/v1/helloworld (missing the /api)
-        */
-        string url1 = baseUrl.AbsoluteUri.TrimEnd('/', '\\');
-        path = path.TrimStart('/', '\\');
+        if (!AllowLocalFiles)
+            return false;
 
-        return new Uri(string.Format("{0}/{1}", url1, path), UriKind.Absolute);
+        // no directory restriction when the base URI is not a local file
+        if (BaseImageUrl is not { IsFile: true } baseUri)
+            return true;
+
+        string basePath = Path.GetFullPath(baseUri.LocalPath)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+        string requestPath = Path.GetFullPath(uri.LocalPath);
+        // Windows paths are case-insensitive, unlike Unix paths
+        var comparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        // prevent traversal outside the base directory
+        return requestPath.StartsWith(basePath, comparison);
     }
 
     /// <summary>
-    /// Reads at most <see cref="MaxResourceSize"/> bytes, counting as it goes.
-    /// <c>Content-Length</c> is never trusted: a hostile server can declare 1 KB and send a
-    /// gigabyte. Returns null if the cap is exceeded.
+    /// Reads a stream into memory while enforcing <see cref="MaxResourceSize"/>,
+    /// without relying on the reported <c>Content-Length</c>.
     /// </summary>
-    private async Task<Stream> ReadCappedAsync(Stream source, ulong maxResourceSize, CancellationToken ct)
+    /// <exception cref="ResourceSizeLimitExceededException">Thrown when the resource exceeds the configured size limit.</exception>
+    private static async Task<Stream> ReadCappedAsync(Stream source, ulong maxResourceSize, CancellationToken ct)
     {
         // This code is largely inspired from https://github.com/Ank-KhoaHo/DocToolkit
 
@@ -262,12 +267,12 @@ public class DefaultWebRequest : IWebRequest
             {
                 if (!value.IsAbsoluteUri)
                     throw new ArgumentException("BaseImageUrl should be an absolute Uri");
-                // in case of local uri (file:///) we need to be sure the uri ends with '/' or the
-                // combination of uri = new Uri(@"C:\users\demo\images", "pic.jpg");
-                // will eat the images part
-                if (value.IsFile && value.LocalPath[value.LocalPath.Length - 1] != '/')
-                    value = new Uri(value.OriginalString + '/');
+
+                // treat local base URIs as directories when resolving relative paths
+                if (value.IsFile && value.AbsolutePath[^1] != '/')
+                    value = new Uri(value.AbsoluteUri + '/');
             }
+
             baseImageUri = value;
         }
     }

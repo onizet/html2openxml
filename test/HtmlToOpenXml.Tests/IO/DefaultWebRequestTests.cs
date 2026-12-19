@@ -5,6 +5,9 @@ using NUnit.Framework;
 
 namespace HtmlToOpenXml.Tests.IO;
 
+/// <summary>
+/// Tests the security safeguards on <see cref="DefaultWebRequest"/>.
+/// </summary>
 [TestFixture]
 public class DefaultWebRequestTests
 {
