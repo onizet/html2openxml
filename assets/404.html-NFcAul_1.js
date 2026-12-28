@@ -1,0 +1,1 @@
+import{a,n,r,t}from"./app-BjwwMwm9.js";var i=JSON.parse(`{"path":"/404.html","title":"","lang":"en-US","frontmatter":{"layout":"NotFound"},"git":{},"filePathRelative":null}`),e=t({name:`404.html.vue`},[[`render`,function(t,i,e,o,s,c){return a(),r(`div`,null,[...i[0]||=[n(`p`,null,`404 Not Found`,-1)]])}]]);export{i as _pageData,e as default};

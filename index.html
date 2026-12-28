@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-US" data-appearance="auto">
+  <head>
+    <script>
+      ;(() => {
+        const root = document.documentElement
+        // appearance is injected into this template at build time, so the very
+        // first paint can follow the site config instead of only the browser
+        // preferences and the storage
+        const appearance = root.dataset.appearance || 'auto'
+        const prefersDark = window.matchMedia(
+          '(prefers-color-scheme: dark)',
+        ).matches
+        let isDark = false
+
+        if (appearance === 'force-dark') {
+          isDark = true
+        } else if (appearance === 'force-light') {
+          isDark = false
+        } else if (appearance === 'force-auto') {
+          isDark = prefersDark
+        } else {
+          // `light` and `dark` only set the initial value, the stored
+          // preference still wins
+          const fallback =
+            appearance === 'light' || appearance === 'dark'
+              ? appearance
+              : 'auto'
+          const preference =
+            localStorage.getItem('vuepress-color-scheme') || fallback
+
+          isDark = preference === 'auto' ? prefersDark : preference === 'dark'
+        }
+
+        root.dataset.theme = isDark ? 'dark' : 'light'
+      })()
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="VuePress 2.0.0-rc.33" />
+    <style>
+      :root {
+        --vp-c-bg: #fff;
+      }
+
+      html[data-theme='dark'] {
+        --vp-c-bg: #1b1b1f;
+      }
+
+      html,
+      body {
+        background-color: var(--vp-c-bg);
+      }
+
+      /* the theme css is loaded asynchronously, so the first paint has to use
+         the theme text color to avoid a flash of the browser default color */
+      body {
+        color: #3c3c43;
+      }
+
+      html[data-theme='dark'] body {
+        color: #dfdfd6;
+      }
+    </style>
+    <title>Home | Html to OpenXml</title><meta name="description" content="Faithfully translates rich HTML markup into professional OpenXML DOCX files.">
+    <link rel="preload" href="/html2openxml/assets/style-NBn_86Db.css" as="style"><link rel="stylesheet" href="/html2openxml/assets/style-NBn_86Db.css">
+    <link rel="modulepreload" href="/html2openxml/assets/app-BjwwMwm9.js"><link rel="modulepreload" href="/html2openxml/assets/README-VHbOUJDM.js">
+    
+  </head>
+  <body>
+    <div id="app"><!--[--><div class="vp-theme-container" data-v-e2e18e4c><!--[--><!--]--><!--[--><span tabindex="-1" data-v-3ab3fbb2></span><a href="#vp-content" class="vp-skip-link visually-hidden" data-v-3ab3fbb2>Skip to content</a><!--]--><!----><header class="vp-nav" data-v-e2e18e4c data-v-7a0c681c><div class="vp-navbar home top" data-v-7a0c681c data-v-f7f5fbc5><div class="wrapper" data-v-f7f5fbc5><div class="container" data-v-f7f5fbc5><div class="title" data-v-f7f5fbc5><div class="vp-navbar-title" data-v-f7f5fbc5 data-v-732fd6c7><a class="route-link title" href="/html2openxml/" title="Html to OpenXml" data-v-732fd6c7><!--[--><!--]--><!--[--><img class="vp-image logo" src="/html2openxml/images/hero.png" alt data-v-99d21187><!--]--><span data-v-732fd6c7>Html to OpenXml</span><!--[--><!--]--></a></div></div><div class="content" data-v-f7f5fbc5><div class="content-body" data-v-f7f5fbc5><!--[--><!--]--><div class="vp-navbar-search search" data-v-f7f5fbc5 data-v-f2faf2b3><!----></div><nav aria-label="Main Navigation" class="vp-nav-menu vp-navbar-menu menu" data-v-f7f5fbc5 data-v-16f6a030><ul class="list" data-v-16f6a030><!--[--><li class="" data-v-16f6a030><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link active" href="/html2openxml/" aria-current="page" data-v-16f6a030 data-v-9295e8f2 data-v-40d3ede7><!--[--><!----><span dir="auto" data-v-9295e8f2>Home</span><!--]--></a></li><li class="" data-v-16f6a030><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/html2openxml/guide/api.html" data-v-16f6a030 data-v-9295e8f2 data-v-40d3ede7><!--[--><!----><span dir="auto" data-v-9295e8f2>API Reference</span><!--]--></a></li><li class="" data-v-16f6a030><a class="route-link vp-link link vp-nav-menu-link vp-navbar-menu-link" href="/html2openxml/llmdoc.html" data-v-16f6a030 data-v-9295e8f2 data-v-40d3ede7><!--[--><!----><span dir="auto" data-v-9295e8f2>LLM Docs Friendly</span><!--]--></a></li><li class="" data-v-16f6a030><a class="vp-link link vp-external-link-icon vp-nav-menu-link vp-navbar-menu-link" href="https://www.nuget.org/packages/HtmlToOpenXml" target="_blank" rel="noreferrer" data-v-16f6a030 data-v-9295e8f2 data-v-40d3ede7><!--[--><!----><span dir="auto" data-v-9295e8f2>NuGet</span><!--]--></a></li><!--]--></ul></nav><!----><div class="vp-nav-appearance vp-navbar-appearance appearance" data-v-f7f5fbc5 data-v-7dca782c><!----><button class="vp-switch vp-switch-appearance" type="button" role="switch" title="Switch to dark theme" aria-checked="false" aria-label="Appearance" data-v-7dca782c data-v-7b5cd3ae data-v-b3a9d8f2><span class="check" data-v-b3a9d8f2><span class="icon" data-v-b3a9d8f2><!--[--><span class="vpi-sun sun" aria-hidden="true" data-v-7b5cd3ae></span><span class="vpi-moon moon" aria-hidden="true" data-v-7b5cd3ae></span><!--]--></span></span></button></div><!----><!----><!--[--><!--]--><button type="button" class="vp-navbar-hamburger hamburger" aria-label="Menu" aria-expanded="false" data-v-f7f5fbc5 data-v-97329ae6><span class="container" aria-hidden="true" data-v-97329ae6><span class="top" data-v-97329ae6></span><span class="middle" data-v-97329ae6></span><span class="bottom" data-v-97329ae6></span></span></button></div></div></div></div><div class="divider" data-v-f7f5fbc5><div class="divider-line" data-v-f7f5fbc5></div></div></div><!----></header><!----><!----><div class="vp-content is-home" id="vp-content" vp-content data-v-e2e18e4c data-v-a4afdf3b><div class="vp-home" data-v-a4afdf3b data-v-5708e605><!--[--><!--]--><div class="vp-hero has-image vp-home-hero" data-v-5708e605 data-v-37d8059a><div class="container" data-v-37d8059a><div class="main" data-v-37d8059a><!--[--><!--]--><!--[--><h1 class="heading" data-v-37d8059a><span dir="auto" class="name clip" data-v-37d8059a>Html to OpenXml</span><span dir="auto" class="text" data-v-37d8059a>Faithfully translates rich HTML markup into professional OpenXML DOCX files.</span></h1><!----><!--]--><!--[--><!--]--><div class="actions" data-v-37d8059a><!--[--><!--]--><!--[--><div class="action" data-v-37d8059a><a class="route-link vp-button no-icon medium brand" href="/html2openxml/guide/quickstart.html" data-v-37d8059a data-v-90aa5161><!--[-->Get Started<!--]--></a></div><div class="action" data-v-37d8059a><a class="route-link vp-button no-icon medium alt" href="/html2openxml/guide/api.html" data-v-37d8059a data-v-90aa5161><!--[-->Documentation<!--]--></a></div><!--]--></div><!--[--><!--]--></div><div class="image" data-v-37d8059a><div class="image-container" data-v-37d8059a><div class="image-bg" data-v-37d8059a></div><!--[--><!--[--><img class="vp-image image-src" src="/html2openxml/./images/hero.png" alt="Html to OpenXml" data-v-99d21187><!--]--><!--]--></div></div></div></div><!--[--><!--]--><!--[--><!--]--><div class="vp-features vp-home-features" data-v-5708e605 data-v-b6fe5ebd><div class="container" data-v-b6fe5ebd><ul class="items" data-v-b6fe5ebd><!--[--><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Wide Source Compatibility</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Accepts and parses both legacy (HTML 4) and modern web markup (HTML5).</bdi></p><!----></article><!--]--></div></li><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Deep Structural Fidelity</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Supports complex HTML structures, including nested tables, rowspan and colspan.</bdi></p><!----></article><!--]--></div></li><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Precise Layout Control</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Provides detailed control over text flow (LTR/RTL), list continuation, and numbering structure.</bdi></p><!----></article><!--]--></div></li><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Granular Style Mapping</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Translates granular HTML classes into specific Word styles, allowing deep visual customization.</bdi></p><!----></article><!--]--></div></li><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Robust Hyperlinking</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Supports internal anchors and external URIs, ensuring reliable cross-document linking.</bdi></p><!----></article><!--]--></div></li><li class="grid-6 item" data-v-b6fe5ebd><div class="vp-link no-icon vp-feature" data-v-b6fe5ebd data-v-b6998a56 data-v-40d3ede7><!--[--><article class="box" data-v-b6998a56><!----><h2 class="title" data-v-b6998a56><bdi data-v-b6998a56>Flexible Resource Handling</bdi></h2><p class="details" data-v-b6998a56><bdi data-v-b6998a56>Seamlessly manages media embedding and linking, supporting local paths, network shares (\\server), and Data URIs.</bdi></p><!----></article><!--]--></div></li><!--]--></ul></div></div><!--[--><!--]--><div class="vp-home-content vp-doc container" data-v-5708e605 data-v-35310572><!--[--><div data-v-5708e605></div><!--]--></div></div></div><footer class="vp-footer" data-v-e2e18e4c data-v-19e413df><div class="container" data-v-19e413df><p class="message" data-v-19e413df><bdi data-v-19e413df>MIT Licensed | Copyright © 2009-present Olivier Nizet and contributors</bdi></p></div></footer><!--[--><!--]--></div><!--[--><!----><!--]--><!--]--></div>
+    <script type="module" src="/html2openxml/assets/app-BjwwMwm9.js" defer></script>
+  </body>
+</html>
