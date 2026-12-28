@@ -8,12 +8,12 @@
   "devDependencies": {
     "@iconify-json/mdi": "^1.2.3",
     "@vuepress/bundler-vite": "next",
-    "@vuepress/plugin-icon": "2.0.0-rc.137",
-    "@vuepress/plugin-llms": "2.0.0-rc.137",
+    "@vuepress/plugin-icon": "2.0.0-rc.68",
+    "@vuepress/plugin-llms": "2.0.0-rc.105",
     "@vuepress/theme-default": "next",
-    "iconify-icon": "^3.0.3",
-    "sass": "^1.82.0",
-    "vue": "^3.5.13",
+    "iconify-icon": "^3.0.5",
+    "sass": "^2.3.0",
+    "vue": "^3.5.48",
     "vuepress": "next"
   }
 }

@@ -1,0 +1,22 @@
+:root {
+  /* VuePress logo colors: a blue to dark gray gradient. The dark end is a
+     gray rather than a pure black, so that it keeps some contrast against the
+     dark background and does not read as an empty edge on it */
+  --vp-home-hero-name-background: linear-gradient(120deg, #2c84c6 30%, #343a42);
+  --vp-home-hero-image-background-image: linear-gradient(
+    -45deg,
+    #2c84c6 50%,
+    #3d4750 50%
+  );
+}
+
+[data-theme='dark'] {
+  /* the gradient gets lighter on the dark background, otherwise its dark end
+     disappears into the page */
+  --vp-home-hero-name-background: linear-gradient(120deg, #2c84c6 30%, #8f97a1);
+  --vp-home-hero-image-background-image: linear-gradient(
+    -45deg,
+    #2c84c6 50%,
+    #59626c 50%
+  );
+}
