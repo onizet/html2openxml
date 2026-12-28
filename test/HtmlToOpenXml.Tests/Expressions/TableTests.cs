@@ -171,6 +171,40 @@ public class TableTests : HtmlConverterTestBase
     }
 
     [Test]
+    public void RowSpanOversized_ReturnsExtendedToAllBelowRows()
+    {
+        var elements = converter.Parse(@"<table>
+            <tbody>
+                <tr><td>Cell 1.1</td><td>Cell 1.2</td></tr>
+                <tr><td rowspan='100'>Cell 2.1</td><td>Cell 2.2</td></tr>
+                <tr><td>Cell 3.2</td></tr>
+            </tbody>
+            <tfoot>
+                <tr><td>Cell 4.1</td><td>Cell 4.2</td><td>Cell 4.3</td></tr>
+            </tfoot>
+            </table>");
+        Assert.That(elements, Has.Count.EqualTo(1));
+        Assert.That(elements, Has.All.TypeOf<Table>());
+        var rows = elements[0].Elements<TableRow>().ToArray();
+        Assert.That(rows, Has.Length.EqualTo(4));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows.Select(r => r.Elements<TableCell>().Count()),
+                Has.All.EqualTo(3),
+                "All rows should have the same number of cells");
+            Assert.That(rows[0].GetFirstChild<TableCell>()?.TableCellProperties?
+                .VerticalMerge?.Val?.Value, Is.Null);
+            Assert.That(rows[1].GetFirstChild<TableCell>()?.TableCellProperties?
+                .VerticalMerge?.Val?.Value, Is.EqualTo(MergedCellValues.Restart));
+            Assert.That(rows[2].GetFirstChild<TableCell>()?.TableCellProperties?
+                .VerticalMerge?.Val?.Value, Is.EqualTo(MergedCellValues.Continue));
+            Assert.That(rows[3].GetFirstChild<TableCell>()?.TableCellProperties?
+                .VerticalMerge?.Val?.Value, Is.Null,
+                "Row on tfoot should not continue the span");
+        }
+    }
+
+    [Test]
     public void RowAndColumnSpan_ReturnsVerticalMergeAndGridSpan()
     {
         var elements = converter.Parse(@"<table>

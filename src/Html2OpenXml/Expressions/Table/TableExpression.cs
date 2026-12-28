@@ -192,7 +192,8 @@ sealed class TableExpression(IHtmlTableElement node)
                 foreach (var cell in rowNodes[i].Cells)
                 {
                     var colSpan = Max(1, cell.ColumnSpan);
-                    for (int r = i; r < i + cell.RowSpan; r++)
+                    var rowSpan = Min(rows.Length - i, cell.RowSpan);
+                    for (int r = i; r < i + rowSpan; r++)
                     {
                         rows[r] += colSpan;
                     }

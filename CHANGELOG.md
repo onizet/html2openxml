@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.5.1
+
+- Fix a crash when a `rowSpan` exceeds the remaining row count.
+- Exclude processing of those html tags which don't have OpenXml equivalent: `object`, `embed`, `map`, `area`
+
 ## 4.5.0
 
 - Add `OfflineWebRequest` to disable external resource retrieval.
