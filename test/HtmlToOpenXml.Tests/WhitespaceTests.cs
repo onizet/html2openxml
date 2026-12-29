@@ -90,10 +90,12 @@ namespace HtmlToOpenXml.Tests
             Assert.That(elements[0].InnerText, Is.EqualTo("   Hello World!"));
         }
 
-        [Test(Description = "Consecutive runs separated by a break should not prefix the 2nd line with a space")]
-        public void ConsecutivePhrasingWithBreak_ReturnsSecondLineWithNoSpaces()
+        [TestCase("<span>Hello<br><span>World</span></span>", Description = "Consecutive runs separated by a break should not prefix the 2nd line with a space")]
+        [TestCase("Hello<br>\nWorld")]
+        [TestCase("Hello<br>\n<span>World</span>")]
+        public void ConsecutivePhrasingWithBreak_ReturnsSecondLineWithNoSpaces(string html)
         {
-            var elements = converter.Parse("<span>Hello<br><span>World</span></span>");
+            var elements = converter.Parse(html);
             Assert.That(elements, Has.Count.EqualTo(1));
             Assert.That(elements, Has.All.TypeOf<Paragraph>());
             Assert.That(elements[0].InnerText, Is.EqualTo("HelloWorld"));
@@ -134,12 +136,27 @@ namespace HtmlToOpenXml.Tests
         [TestCase("<span> Hello</span> <span> World</span>")]
         [TestCase("<span>Hello </span> <b></b> <i> World</i>")]
         [TestCase("Hello <span> World</span>")]
+        [TestCase("<b>Hello</b>\nWorld")]
+        [TestCase("<b>Hello</b>\r\nWorld")]
+        [TestCase("<b>Hello</b>\n<i>World</i>")]
+        [TestCase("Hello<b>\n</b>World")]
+        [TestCase("<b>Hello</b>\n<i>\nWorld</i>")]
         public void ConsecutiveSpans_WithSpaces_ReturnsOneParagraphWithOneSpace (string html)
         {
             var elements = converter.Parse(html);
             Assert.That(elements, Has.Count.EqualTo(1));
             Assert.That(elements, Is.All.TypeOf<Paragraph>());
             Assert.That(elements[0].InnerText, Is.EqualTo("Hello World"));
+        }
+
+        [TestCase("Read <a>this</a>.\nNext sentence", ExpectedResult = "Read this. Next sentence")]
+        [TestCase("A\nB", ExpectedResult = "A B")]
+        [TestCase("I\n<b>agree</b>", ExpectedResult = "I agree")]
+        public string LineBreakAfterSingleCharacter_ReturnsSpace (string html)
+        {
+            var elements = converter.Parse(html);
+            Assert.That(elements, Has.Count.EqualTo(1));
+            return elements[0].InnerText;
         }
 
         [Test]

@@ -136,7 +136,8 @@ static class AngleSharpExtensions
                 continue;
             }
 
-            if (c > 1 && !chars[c - 1].IsWhiteSpaceCharacter() && c < length)
+            // a leading line break separates this text from the previous node, it must not vanish
+            if (c == 0 || !chars[c - 1].IsWhiteSpaceCharacter())
             {
                 chars[c] = ' ';
                 c++;
