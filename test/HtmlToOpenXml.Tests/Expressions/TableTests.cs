@@ -432,8 +432,7 @@ public class TableTests : HtmlConverterTestBase
     [Test]
     public void PreAsTable_ReturnsTableWithPreservedWhitespaces()
     {
-        const string preformattedText = @"
-^__^
+        const string preformattedText = @"^__^
 (oo)\_______
 (__)\       )\/\
     ||----w |

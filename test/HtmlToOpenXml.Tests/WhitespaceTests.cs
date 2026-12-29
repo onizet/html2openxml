@@ -72,6 +72,22 @@ namespace HtmlToOpenXml.Tests
             Assert.That(elements[0].InnerText, Is.EqualTo("      Hello      World!     "));
         }
 
+        [TestCase("<pre>one\ntwo</pre>", "one\ntwo")]
+        [TestCase("<pre>one\n\n\ntwo\n</pre>", "one\n\n\ntwo")]
+        [TestCase("<pre>\n\none</pre>", "\none", Description = "Only the line break right after the opening tag is ignored")]
+        [TestCase("<pre><span>one</span>\n<span>two</span></pre>", "one\ntwo")]
+        [TestCase("<pre><code><span>one</span>\n\n  <b>two</b>\n</code></pre>", "one\n\n  two")]
+        public void PreTag_ReturnsPreservedLineBreaks(string html, string expectedText)
+        {
+            var elements = converter.Parse(html);
+            Assert.That(elements, Has.Count.EqualTo(1));
+            Assert.That(elements, Has.All.TypeOf<Paragraph>());
+            var text = string.Concat(elements[0].Descendants()
+                .Where(e => e is Text || e is Break)
+                .Select(e => e is Break ? "\n" : e.InnerText));
+            Assert.That(text, Is.EqualTo(expectedText));
+        }
+
         [Test(Description = "When the anchor is prefixed by an image, the initial whitespace is collapsed")]
         public void AnchorWithImgThenText_ReturnsCollapsedStartingWhitespace()
         {

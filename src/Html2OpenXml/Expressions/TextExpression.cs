@@ -62,9 +62,10 @@ sealed class TextExpression(INode node) : HtmlDomExpression
             {
                 run.Append(new Text(text.Substring(startIndex, i - startIndex))
                     { Space = SpaceProcessingModeValues.Preserve });
-                run.Append(new Break());
             }
 
+            // An empty line has no text but still needs its break
+            run.Append(new Break());
             startIndex = i + 1;
         }
 
