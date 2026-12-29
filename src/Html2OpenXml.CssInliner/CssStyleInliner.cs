@@ -50,6 +50,10 @@ public static class CssStyleInliner
         // map selectors down into raw inline style strings
         foreach (var rule in rules.OfType<ICssStyleRule>())
         {
+            // skip vendor/unsupported selector #284
+            if (rule.SelectorText is null)
+                continue;
+
             var matchingElements = document.QuerySelectorAll(rule.SelectorText);
             foreach (var element in matchingElements)
             {

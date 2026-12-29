@@ -85,4 +85,18 @@ public class InlineCssTests
             Assert.That(elements[1].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value, Is.EqualTo("008000"));
         }
     }
+
+    [Test]
+    public void ParseVendorRule_ShouldBeIgnored()
+    {
+        var elements = converter.Parse("""
+            <style>p#para2::-moz-selection { color: red; }</style>
+            <p>Black text</p>
+            <p id="para2" style="color:green !important">Colored text</p>
+        """);
+
+        Assert.That(elements, Has.Count.EqualTo(2));
+        Assert.That(elements, Has.All.TypeOf<Paragraph>());
+        Assert.That(elements.Select(e => e.GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value), Has.All.Null);
+    }
 }
