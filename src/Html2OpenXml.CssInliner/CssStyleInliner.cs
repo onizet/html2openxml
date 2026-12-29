@@ -74,9 +74,13 @@ public static class CssStyleInliner
         {
             var priority = newStyles.GetPropertyPriority(property.Name);
             bool isPriority = priority.Equals("important", StringComparison.OrdinalIgnoreCase);
-            if (string.IsNullOrEmpty(currentStyles.GetPropertyValue(property.Name)) || isPriority)
+
+            bool wasPriority = currentStyles.GetPropertyPriority(property.Name)
+                .Equals("important", StringComparison.OrdinalIgnoreCase);
+
+            if (isPriority || !wasPriority)
             {
-                currentStyles.SetProperty(property.Name, property.Value, isPriority? priority : null);
+                currentStyles.SetProperty(property.Name, property.Value, isPriority ? priority : null);
             }
         }
 

@@ -99,4 +99,21 @@ public class InlineCssTests
         Assert.That(elements, Has.All.TypeOf<Paragraph>());
         Assert.That(elements.Select(e => e.GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value), Has.All.Null);
     }
+
+    [TestCase("!important", "", ExpectedResult = "FF0000")]
+    [TestCase("", "", ExpectedResult = "0000FF")]
+    [TestCase("", "!important", ExpectedResult = "0000FF")]
+    [TestCase("!important", "!important", ExpectedResult = "0000FF")]
+    public string? ParseRule_InOrder_ShouldRespecOrderAndPriority(string important1, string important2)
+    {
+         var elements = converter.Parse($$"""
+            <style>p { color: #ff0000 {{important1}}; }</style>
+            <style>p { color: #0000ff {{important2}}; }</style>
+            <p>Colored text</p>
+        """);
+
+        Assert.That(elements, Has.Count.EqualTo(1));
+        Assert.That(elements, Has.All.TypeOf<Paragraph>());
+        return elements[0].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value;
+    }
 }
