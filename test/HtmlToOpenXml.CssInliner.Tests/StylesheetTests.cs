@@ -82,6 +82,30 @@ public class StylesheetTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(elements[0].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value, Is.Null);
+            Assert.That(elements[1].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value, Is.EqualTo("008000"));
+        }
+
+        webRequest.Verify(s => s.FetchAsync(
+            It.Is<Uri>(u => u.AbsolutePath.EndsWith("style1.css")),
+            It.IsAny<CancellationToken>()),
+        Times.Once);
+    }
+
+    [Test]
+    public void ExternalStylesheet_ShouldResolveAfterStyleTag()
+    {
+        var elements = converter.Parse("""
+            <link href="style1.css" rel="stylesheet" />
+            <style>p#para2 { color: red; }</style>
+            <p>Black text</p>
+            <p id="para2">Colored text</p>
+        """);
+
+        Assert.That(elements, Has.Count.EqualTo(2));
+        Assert.That(elements, Has.All.TypeOf<Paragraph>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(elements[0].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value, Is.Null);
             Assert.That(elements[1].GetFirstChild<Run>()?.RunProperties?.Color?.Val?.Value, Is.EqualTo("FF0000"));
         }
 

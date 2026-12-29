@@ -32,16 +32,18 @@ public static class CssStyleInliner
                 ApplyCssRules(document, cssParser, stylesheet.Rules);
             }
         }
-
-        // gather all <style> tags using AngleSharp.Css
-        foreach (var styleEl in document.QuerySelectorAll("style"))
+        else
         {
-            var stylesheet = cssParser.ParseStyleSheet(styleEl.TextContent);
+            // gather all <style> tags using AngleSharp.Css
+            foreach (var styleEl in document.QuerySelectorAll("style"))
+            {
+                var stylesheet = cssParser.ParseStyleSheet(styleEl.TextContent);
 
-            ApplyCssRules(document, cssParser, stylesheet.Rules);
+                ApplyCssRules(document, cssParser, stylesheet.Rules);
 
-            // Remove the style tag so it isn't parsed again
-            styleEl.Remove();
+                // Remove the style tag so it isn't parsed again
+                styleEl.Remove();
+            }
         }
     }
 
