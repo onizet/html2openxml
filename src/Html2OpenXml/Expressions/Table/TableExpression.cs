@@ -212,7 +212,6 @@ sealed class TableExpression(IHtmlTableElement node)
         isFixedLayout = styleAttributes["table-layout"].Is("fixed");
         if (isFixedLayout)
             tableProperties.TableLayout = new TableLayout() { Type = TableLayoutValues.Fixed };
-        tableProperties.TableStyle = context.DocumentStyle.GetTableStyle(context.DocumentStyle.DefaultStyles.TableStyle);
 
         var width = styleAttributes.GetUnit("width", UnitMetric.Pixel);
         if (!width.IsValid) width = Unit.Parse(tableNode.GetAttribute("width").AsSpan(), UnitMetric.Pixel);
@@ -240,28 +239,45 @@ sealed class TableExpression(IHtmlTableElement node)
                 break;
         }
 
-        foreach (string className in tableNode.ClassList)
+        // use default Word table style only when the HTML table has no class.
+        if (tableNode.ClassList.Length == 0)
         {
-            var matchClassName = context.DocumentStyle.GetStyle(className, StyleValues.Table, ignoreCase: true);
-            if (matchClassName != null)
+            tableProperties.TableStyle = context.DocumentStyle.GetTableStyle(
+                context.DocumentStyle.DefaultStyles.TableStyle);
+        }
+        else
+        {
+            foreach (string className in tableNode.ClassList)
             {
-                tableProperties.TableStyle = new() { Val = matchClassName };
-                break;
+                var matchClassName = context.DocumentStyle.GetStyle(className, StyleValues.Table, ignoreCase: true);
+                if (matchClassName != null)
+                {
+                    tableProperties.TableStyle = new() { Val = matchClassName };
+                    break;
+                }
             }
         }
 
         var dir = tableNode.GetTextDirection();
         if (dir.HasValue)
         {
-            tableProperties.BiDiVisual = new() { 
-                Val = dir == AngleSharp.Dom.DirectionMode.Rtl? OnOffOnlyValues.On : OnOffOnlyValues.Off
+            tableProperties.BiDiVisual = new() {
+                Val = dir == DirectionMode.Rtl? OnOffOnlyValues.On : OnOffOnlyValues.Off
             };
         }
 
-        if (short.TryParse(tableNode.GetAttribute("cellspacing"), out var spacing) && spacing > 0)
+        var isBorderCollapse = styleAttributes["border-collapse"].Is("collapse");
+        if (isBorderCollapse)
         {
             tableProperties.TableCellSpacing = new() {
-                Type = TableWidthUnitValues.Dxa, 
+                Type = TableWidthUnitValues.Dxa,
+                Width = "0"
+            };
+        }
+        else if (short.TryParse(tableNode.GetAttribute("cellspacing"), out var spacing) && spacing > 0)
+        {
+            tableProperties.TableCellSpacing = new() {
+                Type = TableWidthUnitValues.Dxa,
                 Width = new Unit(UnitMetric.Pixel, spacing).ValueInDxa.ToString(CultureInfo.InvariantCulture)
             };
         }
@@ -270,15 +286,33 @@ sealed class TableExpression(IHtmlTableElement node)
         {
             int paddingDxa = (int) new Unit(UnitMetric.Pixel, padding).ValueInDxa;
 
-            TableCellMarginDefault cellMargin = new() {
+            tableProperties.TableCellMarginDefault = new() {
                 TableCellLeftMargin = new() { Type = TableWidthValues.Dxa, Width = (short) paddingDxa },
                 TableCellRightMargin = new() { Type = TableWidthValues.Dxa, Width = (short) paddingDxa },
                 TopMargin = new() { Type = TableWidthUnitValues.Dxa, Width = paddingDxa.ToString(CultureInfo.InvariantCulture) },
                 BottomMargin = new() { Type = TableWidthUnitValues.Dxa, Width = paddingDxa.ToString(CultureInfo.InvariantCulture) }
             };
-            tableProperties.TableCellMarginDefault = cellMargin;
         }
 
+        if (!Converter.TryParseHAlign(tableNode.GetAttribute("align").AsSpan(), out var align)
+            && !Converter.TryParseHAlign(styleAttributes["justify-self"], out align))
+        {
+            var margin = styleAttributes.GetMargin();
+            if (margin.Left.Metric == UnitMetric.Auto)
+            {
+                align = margin.Right.Metric == UnitMetric.Auto?
+                    JustificationValues.Center : JustificationValues.Right;
+            }
+        }
+
+        if (align.HasValue)
+            tableProperties.TableJustification = new() { Val = align.Value.ToTableRowAlignment() };
+
+        ComposeBorders(context);
+    }
+
+    private void ComposeBorders(ParsingContext context)
+    {
         var styleBorder = styleAttributes.GetBorders();
         var tableBorders = new TableBorders();
 
@@ -318,7 +352,7 @@ sealed class TableExpression(IHtmlTableElement node)
             // its grid lines. Otherwise the default table style hides the grid lines.
             if (handleBorders)
             {
-                uint borderSize = (uint) new Unit(UnitMetric.Pixel, tableNode.Border).ValueInDxa;
+                uint borderSize = (uint) new Unit(UnitMetric.Pixel, tableNode.Border).ValueInPoint * 8;
                 tableBorders.TopBorder ??= new TopBorder { Val = BorderValues.None };
                 tableBorders.LeftBorder ??= new LeftBorder { Val = BorderValues.None };
                 tableBorders.RightBorder ??= new RightBorder { Val = BorderValues.None };
@@ -330,19 +364,5 @@ sealed class TableExpression(IHtmlTableElement node)
 
         if (tableBorders.ChildElements.Count > 0)
             tableProperties.TableBorders = tableBorders;
-
-        if (!Converter.TryParseHAlign(tableNode.GetAttribute("align").AsSpan(), out var align)
-            && !Converter.TryParseHAlign(styleAttributes["justify-self"], out align))
-        {
-            var margin = styleAttributes.GetMargin();
-            if (margin.Left.Metric == UnitMetric.Auto)
-            {
-                align = margin.Right.Metric == UnitMetric.Auto?
-                    JustificationValues.Center : JustificationValues.Right;
-            }
-        }
-
-        if (align.HasValue)
-            tableProperties.TableJustification = new() { Val = align.Value.ToTableRowAlignment() };
     }
 }

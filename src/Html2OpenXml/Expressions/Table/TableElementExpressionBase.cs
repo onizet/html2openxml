@@ -91,14 +91,13 @@ abstract class TableElementExpressionBase(IHtmlElement node) : PhrasingElementEx
         var styleBorder = styleAttributes.GetBorders();
         if (!styleBorder.IsEmpty)
         {
-            var borders = new TableCellBorders {
+            cellProperties.TableCellBorders = new TableCellBorders {
                 LeftBorder = Converter.ToBorder<LeftBorder>(styleBorder.Left),
                 RightBorder = Converter.ToBorder<RightBorder>(styleBorder.Right),
                 TopBorder = Converter.ToBorder<TopBorder>(styleBorder.Top),
                 BottomBorder = Converter.ToBorder<BottomBorder>(styleBorder.Bottom)
             };
 
-            cellProperties.TableCellBorders = borders;
             // we apply the borders on the cell level, not the run
             runProperties.Border = null;
         }

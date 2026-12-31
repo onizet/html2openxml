@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -158,7 +158,7 @@ static class Converter
             _ when span.Is("inset") => BorderValues.Inset,
             _ when span.Is("outset") => BorderValues.Outset,
             _ when span.Is("none") => BorderValues.None,
-            _ => null
+            _ => null,
         };
 
         return border is not null;
@@ -196,10 +196,13 @@ static class Converter
 
     public static T? ToBorder<T>(SideBorder border) where T: BorderType, new()
     {
+        if (BorderValues.None.Equals(border.Style))
+            return new T { Val = BorderValues.None };
+
         if (!border.IsValid)
             return null;
 
-        return new T() { 
+        return new T() {
             Val = border.Style,
             Color = border.Color.ToHexString(),
             // according to MSDN,  sz=24 = 3 point

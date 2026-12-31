@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -108,6 +108,6 @@ struct HtmlBorder(SideBorder all)
     /// </summary>
     public readonly bool IsEmpty
     {
-        get => !(Left.IsValid || Right.IsValid || Bottom.IsValid || Top.IsValid);
+        get => Top.IsEmpty && Right.IsEmpty && Bottom.IsEmpty && Left.IsEmpty;
     }
 }

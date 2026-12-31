@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -128,5 +128,13 @@ readonly struct SideBorder(BorderValues style, HtmlColor color, Unit size)
     public bool IsValid
     {
         get { return !BorderValues.Nil.Equals(Style) && Width.IsValid; }
+    }
+
+    /// <summary>
+    /// Gets whether this border has been specified.
+    /// </summary>
+    public bool IsEmpty
+    {
+        get { return BorderValues.Nil.Equals(Style) && Color.IsEmpty && !Width.IsValid; }
     }
 }
