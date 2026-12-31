@@ -10,6 +10,10 @@
     <PackageId>HtmlToOpenXml.CssInliner</PackageId>
     <PackageIcon>icon.png</PackageIcon>
     <PackageProjectUrl>https://onizet.github.io/html2openxml/</PackageProjectUrl>
+    <PackageReleaseNotes>- Fix crash when inlining vendor/unsupported selector #284
+- Fix overriding of previous css style #285
+- Respect the position order of external stylesheet vs inline style tag
+    </PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>office;openxml;html;html5;css;css3</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
