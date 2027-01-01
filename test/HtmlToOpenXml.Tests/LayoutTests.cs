@@ -27,6 +27,34 @@ public class LayoutTests : HtmlConverterTestBase
     }
 
     [Test]
+    public async Task AddPageBreakAfter_ShouldCreateBreakAfterTOC()
+    {
+        var toc = converter.SetTableOfContents();
+        converter.AddPageBreakAfter(toc);
+
+        AssertThatOpenXmlDocumentIsValid();
+        var run = mainPart.Document!.Body!.GetFirstChild<Paragraph>()?.GetFirstChild<Run>();
+        Assert.That(run, Is.Not.Null);
+        Assert.That(toc.IsBefore(run), Is.True);
+        Assert.That(run?.HasChild<Break>(), Is.True);
+        Assert.That(run?.GetFirstChild<Break>()?.Type?.Value, Is.EqualTo(BreakValues.Page));
+    }
+
+    [Test]
+    public async Task AddPageBreakBefore_ShouldCreateBreakBeforeTOC()
+    {
+        var toc = converter.SetTableOfContents();
+        converter.AddPageBreakBefore(toc);
+
+        AssertThatOpenXmlDocumentIsValid();
+        var run = mainPart.Document!.Body!.GetFirstChild<Paragraph>()?.GetFirstChild<Run>();
+        Assert.That(run, Is.Not.Null);
+        Assert.That(toc.IsAfter(run), Is.True);
+        Assert.That(run?.HasChild<Break>(), Is.True);
+        Assert.That(run?.GetFirstChild<Break>()?.Type?.Value, Is.EqualTo(BreakValues.Page));
+    }
+
+    [Test]
     public async Task AddPageWithDifferentOrientation_ShouldCreateSectionBreak()
     {
         await converter.ParseBody("Page Portrait");
@@ -52,7 +80,126 @@ public class LayoutTests : HtmlConverterTestBase
 
         var lastChild = mainPart.Document!.Body!.LastChild;
         Assert.That(lastChild, Is.TypeOf<SectionProperties>());
-        Assert.That(lastChild.GetFirstChild<PageSize>()?.IsLandscape(), Is.True);
+        pageSize = lastChild.GetFirstChild<PageSize>();
+        Assert.That(pageSize, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(pageSize.IsLandscape(), Is.True);
+            Assert.That(pageSize.Width?.Value, Is.EqualTo(16838));
+            Assert.That(pageSize.Height?.Value, Is.EqualTo(11906));
+            Assert.That(pageSize.Orient?.Value, Is.EqualTo(PageOrientationValues.Landscape));
+        }
+    }
+
+    [Test]
+    public async Task AddPageWithDifferentMargins_ShouldCreateSectionBreak()
+    {
+        await converter.ParseBody("First page");
+
+        converter.AddPage(new PageSetup {
+            Margins = new PageMargin {
+                Top = 720, Bottom = 720, Left = 1080, Right = 1080,
+                Header = 360, Footer = 360
+            }
+        });
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var body = mainPart.Document!.Body!;
+        var sections = body.Descendants<SectionProperties>().ToList();
+
+        Assert.That(sections, Has.Count.EqualTo(2));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sections[0].GetFirstChild<PageMargin>()?.Top?.Value, Is.EqualTo(1440));
+            Assert.That(sections[1].GetFirstChild<PageMargin>()?.Top?.Value, Is.EqualTo(720));
+            Assert.That(sections[1].GetFirstChild<PageMargin>()?.Header?.Value, Is.EqualTo(360U));
+        }
+    }
+
+    [Test]
+    public async Task AddPageWithNullMargins_ShouldPreserveExistingMargins()
+    {
+        var margins = new PageMargin {
+            Top = 720, Bottom = 720, Left = 1080, Right = 1080,
+            Header = 360, Footer = 360
+        };
+
+        var body = mainPart.Document!.Body!;
+        var currentSection = body.GetLastChild<SectionProperties>()!;
+
+        currentSection.ReplaceChild((PageMargin)margins.CloneNode(true),
+            currentSection.GetFirstChild<PageMargin>());
+
+        await converter.ParseBody("First page");
+        converter.AddPage(PageOrientation.Landscape);
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var finalMargins = body.GetLastChild<SectionProperties>()!.GetFirstChild<PageMargin>();
+        Assert.That(finalMargins, Is.Not.Null);
+        Assert.That(finalMargins!.OuterXml, Is.EqualTo(margins.OuterXml));
+    }
+
+    [Test]
+    public async Task AddPageWithSameLayout_ShouldInsertPageBreak()
+    {
+        await converter.ParseBody("First page");
+        converter.AddPage(new PageSetup());
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var body = mainPart.Document!.Body!;
+        Assert.That(body.Descendants<SectionProperties>(), Has.Exactly(1).Items);
+        Assert.That(body.Descendants<Break>().Count(b => b.Type?.Value == BreakValues.Page), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AddPageWithMissingPageSize_ShouldCreateSectionBreak()
+    {
+        await converter.ParseBody("First page");
+
+        var body = mainPart.Document!.Body!;
+        var currentSection = body.GetLastChild<SectionProperties>()!;
+        currentSection.GetFirstChild<PageSize>()!.Remove();
+
+        converter.AddPage(PageOrientation.Landscape);
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var sections = body.Descendants<SectionProperties>().ToList();
+        Assert.That(sections, Has.Count.EqualTo(2));
+
+        var finalPageSize = body.GetLastChild<SectionProperties>()!.GetFirstChild<PageSize>();
+        Assert.That(finalPageSize, Is.Not.Null);
+        Assert.That(finalPageSize!.IsLandscape(), Is.True);
+    }
+
+    [Test]
+    public void AddPageBreakBeforeNull_ShouldInsertAtDocumentStart()
+    {
+        converter.AddPageBreakBefore(null);
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var firstElement = mainPart.Document!.Body!.FirstChild;
+        Assert.That(firstElement, Is.TypeOf<Paragraph>());
+        Assert.That(firstElement!.Descendants<Break>().Any(b => b.Type?.Value == BreakValues.Page), Is.True);
+    }
+
+    [Test]
+    public void AddPageBreakAfterNull_ShouldInsertAtDocumentEnd()
+    {
+        converter.AddPageBreakAfter(null);
+
+        AssertThatOpenXmlDocumentIsValid();
+
+        var body = mainPart.Document!.Body!;
+        var sectionProperties = body.GetLastChild<SectionProperties>();
+
+        var lastParagraph = sectionProperties?.PreviousSibling<Paragraph>();
+        Assert.That(lastParagraph, Is.Not.Null);
+        Assert.That(lastParagraph!.Descendants<Break>().Any(b => b.Type?.Value == BreakValues.Page), Is.True);
     }
 
     [Test]

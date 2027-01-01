@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 namespace HtmlToOpenXml;
 
@@ -92,6 +92,26 @@ public enum PageOrientation
     /// </para>
     /// </summary>
     Landscape
+}
+
+/// <summary>
+/// Defines a logical insertion point within the document.
+/// </summary>
+public enum DocumentPosition
+{
+    /// <summary>
+    /// Inserts the content at the beginning of the document.
+    /// </summary>
+    DocumentStart,
+    /// <summary>
+    /// Insert the content immediately after the cover page.
+    /// If no cover page exists, the content is inserted at the beginning of the document.
+    /// </summary>
+    AfterCover,
+    /// <summary>
+    /// Appends the content at the end of the document.
+    /// </summary>
+    DocumentEnd
 }
 
 /// <summary>

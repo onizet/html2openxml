@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -58,7 +58,17 @@ public sealed class WordDocumentStyle
             PredefinedStyles.Quote,
             PredefinedStyles.QuoteChar,
             PredefinedStyles.TableGrid,
-            PredefinedStyles.Paragraph
+            PredefinedStyles.Paragraph,
+            PredefinedStyles.TOCHeading,
+            PredefinedStyles.TOC + "1",
+            PredefinedStyles.TOC + "2",
+            PredefinedStyles.TOC + "3",
+            PredefinedStyles.TOC + "4",
+            PredefinedStyles.TOC + "5",
+            PredefinedStyles.TOC + "6",
+            PredefinedStyles.TOC + "7",
+            PredefinedStyles.TOC + "8",
+            PredefinedStyles.TOC + "9",
         ];
         this.mainPart = mainPart;
     }
@@ -208,6 +218,20 @@ public sealed class WordDocumentStyle
         mainPart.StyleDefinitionsPart!.Styles!.Append(style);
     }
 
+    internal Dictionary<string, int> CollectHeadingStyles()
+    {
+        var headingStyleIds = new Dictionary<string, int>(9, StringComparer.Ordinal);
+        for (int i = 1; i <= 9; i++)
+        {
+            if (knownStyles.TryGetValue(DefaultStyles.HeadingStyle + i, out var style))
+            {
+                headingStyleIds.Add(style.StyleId!.Value!, i);
+            }
+        }
+
+        return headingStyleIds;
+    }
+
     //____________________________________________________________________
     //
 
@@ -224,6 +248,12 @@ public sealed class WordDocumentStyle
     /// Defaults follow the style: « abc ».
     /// </summary>
     public QuoteChars QuoteCharacters { get; set; } = QuoteChars.IE;
+
+    /// <summary>
+    /// Default style for the Table Of Contents heading (the caption "Table Of Contents").
+    /// </summary>
+    /// <value>TOC Heading</value>
+    public string TOCHeading { get; set; } = PredefinedStyles.TOCHeading;
 
     /// <summary>
     /// Gets the styles currently known by the converter.

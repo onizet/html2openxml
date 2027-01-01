@@ -1,6 +1,6 @@
 /* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Globalization;
 using AngleSharp.Dom;
@@ -38,7 +38,7 @@ sealed class BodyExpression(IHtmlElement node, ParagraphStyleId? defaultStyle)
                 return elements;
             }
 
-            var bookmarkId = IncrementBookmarkId(context).ToString(CultureInfo.InvariantCulture);
+            var bookmarkId = context.IncrementBookmarkId().ToString(CultureInfo.InvariantCulture);
             // this is expected to stand in the 1st paragraph
             Paragraph? p = body.GetFirstChild<Paragraph>();
             p ??= body.PrependChild(new Paragraph());

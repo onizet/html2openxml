@@ -1,6 +1,6 @@
 ﻿/* Copyright (C) Olivier Nizet https://github.com/onizet/html2openxml
  * Licensed under the MIT License.
- * Please see the LICENSE file in the project root fo full license information
+ * Please see the LICENSE file in the project root for full license information
  */
 using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml;
@@ -31,6 +31,73 @@ static class OpenXmlExtensions
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Finds the first content control associated with the specified document part gallery.
+    /// </summary>
+    public static SdtBlock? FindNamedSdtBlock(this Body body, string name)
+    {
+        foreach (var stdBlock in body.Descendants<SdtBlock>())
+        {
+            if (stdBlock.SdtProperties?
+                .GetFirstChild<SdtContentDocPartObject>()?
+                .DocPartGallery?.Val?.Value == name)
+            {
+                return stdBlock;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Relocates an existing element or inserts a new element at the specified document position.
+    /// </summary>
+    public static void InsertOrMove<T>(this Body body,
+        T element, DocumentPosition position) where T: OpenXmlElement
+    {
+        if (element.Parent != null)
+            element.Remove();
+
+        if (position == DocumentPosition.AfterCover)
+        {
+            var coverPage = body.GetCoverPage();
+            if (coverPage != null)
+            {
+                body.InsertAfter(element, coverPage);
+                return;
+            }
+
+            position = DocumentPosition.DocumentStart;
+        }
+
+        if (position == DocumentPosition.DocumentStart)
+        {
+            body.InsertAt(element, 0);
+        }
+        else if (position == DocumentPosition.DocumentEnd)
+        {
+            var sectionProperties = body.GetLastChild<SectionProperties>();
+            body.InsertBefore(element, sectionProperties);
+        }
+    }
+
+    public static bool MarginEquals(this PageMargin obj, PageMargin? other)
+    {
+        if (ReferenceEquals(obj, other))
+            return true;
+
+        if (obj is null || other is null)
+            return false;
+
+        return obj.Top?.Value == other.Top?.Value &&
+            obj.Right?.Value == other.Right?.Value &&
+            obj.Bottom?.Value == other.Bottom?.Value &&
+            obj.Left?.Value == other.Left?.Value &&
+            obj.Header?.Value == other.Header?.Value &&
+            obj.Footer?.Value == other.Footer?.Value &&
+            obj.Gutter?.Value == other.Gutter?.Value;
     }
 
     public static void MergeStyles(this RunProperties runStyledProperties, RunProperties targetRunProperties)
