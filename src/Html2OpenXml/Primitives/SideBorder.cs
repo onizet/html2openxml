@@ -2,6 +2,7 @@
  * Licensed under the MIT License.
  * Please see the LICENSE file in the project root for full license information
  */
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace HtmlToOpenXml;
@@ -127,7 +128,7 @@ readonly struct SideBorder(BorderValues style, HtmlColor color, Unit size)
     /// </summary>
     public bool IsValid
     {
-        get { return !BorderValues.Nil.Equals(Style) && Width.IsValid; }
+        get { return ((IEnumValue) Style).Value != "nil" && Width.IsValid; }
     }
 
     /// <summary>
@@ -135,6 +136,7 @@ readonly struct SideBorder(BorderValues style, HtmlColor color, Unit size)
     /// </summary>
     public bool IsEmpty
     {
-        get { return BorderValues.Nil.Equals(Style) && Color.IsEmpty && !Width.IsValid; }
+        get { return Color.IsEmpty && !Width.IsValid &&
+            ((IEnumValue) Style).Value == "nil"; }
     }
 }

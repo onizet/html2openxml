@@ -337,8 +337,9 @@ public class TableTests : HtmlConverterTestBase
         new object[] { "border='0'", 
             new string[] { "none", "none", "none", "none", "none", "none" }, null! },
         new object[] { "border='1'",
-            new string[] { "none", "none", "none", "none", "single", "single" }, 
-            new uint?[] { null, null, null, null, 14, 14 } },
+            new string[] { "none", "none", "none", "none", "single", "single" },
+            new uint?[] { null, null, null, null, 6, 6
+             } },
         new object[] { "style='border:1px;border-bottom:3px dashed'",
             new string[] { "single", "single", "single", "dashed", null!, null! },
             new uint?[] { 6, 6, 6, 18, null, null } }

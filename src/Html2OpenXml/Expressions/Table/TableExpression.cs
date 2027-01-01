@@ -352,7 +352,7 @@ sealed class TableExpression(IHtmlTableElement node)
             // its grid lines. Otherwise the default table style hides the grid lines.
             if (handleBorders)
             {
-                uint borderSize = (uint) new Unit(UnitMetric.Pixel, tableNode.Border).ValueInPoint * 8;
+                uint borderSize = (uint) Round(new Unit(UnitMetric.Pixel, tableNode.Border).ValueInPoint * 8);
                 tableBorders.TopBorder ??= new TopBorder { Val = BorderValues.None };
                 tableBorders.LeftBorder ??= new LeftBorder { Val = BorderValues.None };
                 tableBorders.RightBorder ??= new RightBorder { Val = BorderValues.None };
